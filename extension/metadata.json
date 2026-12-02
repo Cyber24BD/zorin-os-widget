@@ -1,8 +1,8 @@
 {
-    "name": "Zorin Desktop Widgets (Development)",
-    "description": "Desktop widget host with clock, system monitor, and network usage widgets, live speeds, daily and monthly data totals, a right-click menu, appearance presets, and versioned layout persistence.",
-    "uuid": "zorin-desktop-widgets@abid.local",
-    "settings-schema": "org.gnome.shell.extensions.zorin-desktop-widgets",
-    "shell-version": ["46"],
-    "version": 7
+  "name": "Zorin Desktop Widgets (Development)",
+  "description": "Desktop widget host with clock, system monitor, live network usage with daily and monthly totals, one-click power actions, a right-click menu, appearance presets, and versioned layout persistence.",
+  "uuid": "zorin-desktop-widgets@abid.local",
+  "settings-schema": "org.gnome.shell.extensions.zorin-desktop-widgets",
+  "shell-version": ["46"],
+  "version": 8
 }

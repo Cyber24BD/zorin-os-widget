@@ -13,6 +13,7 @@ import { NetworkUsageProvider } from '../providers/networkUsage.js';
 import { clockWidgetDefinition } from '../widgets/clockWidget.js';
 import { systemMonitorWidgetDefinition } from '../widgets/systemMonitorWidget.js';
 import { networkWidgetDefinition } from '../widgets/networkWidget.js';
+import { powerWidgetDefinition } from '../widgets/powerWidget.js';
 import { defaultFlags } from './lifecycle.js';
 
 const DOCUMENTS = Object.freeze({
@@ -52,6 +53,7 @@ export class DesktopWidgetsController {
             this._registry.register(clockWidgetDefinition);
             this._registry.register(systemMonitorWidgetDefinition);
             this._registry.register(networkWidgetDefinition);
+            this._registry.register(powerWidgetDefinition);
             this._settings = new ExtensionSettings({
                 extension: this._extension,
                 diagnostics: this._diagnostics,

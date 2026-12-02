@@ -3,9 +3,9 @@
 **Document type:** Backend and host-boundary architecture specification
 **Architecture direction:** GNOME Shell Extension (GJS) frontend with a modular backend
 **Primary goals:** User-controlled widgets, extensibility, low resource usage, reliable state persistence, and long-term maintainability
-**Status:** Design specification — Stage 0 mechanism observed in the real session (clock and system monitor rendered in the window group); drag quality, desktop-icon coexistence, and restart restoration remain under test; Stages 1–3 implemented against the host interface (Stage 3 is partial: CPU, memory, disk, temperature, and live network throughput plus daily/monthly usage totals). Per-widget preferences now cover add, remove, duplicate, options, flags, and design overrides.
+**Status:** Design specification — Stage 0 mechanism observed in the real session (clock and system monitor rendered in the window group); drag quality, desktop-icon coexistence, and restart restoration remain under test; Stages 1–3 implemented against the host interface (Stage 3 is partial: CPU, memory, disk, temperature, live network throughput with daily/monthly usage totals, and one-click session actions). Per-widget preferences now cover add, remove, duplicate, options, flags, and design overrides.
 **Validated environment:** Zorin OS 18.2, GNOME Shell 46.0, GJS 1.80.2, Wayland session, single 1920×1080 display
-**Revision note:** This revision adds verified platform facts, an orthogonal lifecycle and cleanup contract, provider and scheduler contracts, the open desktop host-layer decision, implementation status for Stages 1–3, and real-session observations including the window-group host path and drag-update optimization. It also records the per-widget preferences surface (options, flags, duplicate/remove, preset/radius/opacity) and the one-shot preference action channel. See sections 14–16 and `Docs/stage1-test-notes.md` / `Docs/stage2-test-notes.md`.
+**Revision note:** This revision adds verified platform facts, an orthogonal lifecycle and cleanup contract, provider and scheduler contracts, the open desktop host-layer decision, implementation status for Stages 1–3, and real-session observations including the window-group host path and drag-update optimization. It also records the per-widget preferences surface (options, flags, duplicate/remove, preset/radius/opacity), the one-shot preference action channel, and the allowlisted one-click Power actions. See sections 14–16 and `Docs/stage1-test-notes.md` / `Docs/stage2-test-notes.md`.
 
 ---
 
@@ -374,8 +374,16 @@ Security requirements:
 - Custom commands must be explicitly configured and user-approved.
 - Prefer named, allowlisted actions and argument validation over arbitrary shell strings.
 - Clearly distinguish harmless actions from actions that modify system state.
-- Require confirmation for potentially destructive or privileged actions.
+- Require confirmation for potentially destructive or privileged actions. A deliberate one-click surface is allowed only for a short allowlisted set of system actions, with destructive entries visually distinct and each entry individually hideable.
 - Never store passwords or secret tokens in ordinary widget configuration files.
+
+#### 4.10.1 Power widget actions
+
+The Power widget is the intentional one-click exception to the general confirmation rule. It offers Lock screen, Log out, Suspend, Restart, and Power off as allowlisted D-Bus calls; it does not accept commands, scripts, or arbitrary arguments. Destructive entries use a warning treatment, can each be hidden in preferences, and all buttons are disabled while a call is in flight.
+
+Lock screen calls `org.gnome.ScreenSaver.Lock`. Suspend calls `org.freedesktop.login1.Manager.Suspend(false)`. Log out calls `org.gnome.SessionManager.Logout(1)`, which asks the session manager to end the session without a second in-widget prompt. Restart and power off call `org.gnome.SessionManager.Reboot()` and `Shutdown()`, respectively, so applications receive the normal session shutdown request. Calls time out after 30 seconds and surface a short failure message in the widget.
+
+The architecture still treats arbitrary action execution as out of scope. New actions require an explicit allowlist entry, argument validation, and a matching unit test.
 
 ### 4.11 Diagnostics and Error Manager
 
@@ -712,13 +720,13 @@ Only the host layer and the compatibility module may use private Shell internals
 - On Wayland, new extension code does not hot-reload. Enable and verify a new version in a nested Shell; use the real session for final activation and performance measurement.
 - Run nested development with an isolated settings backend and temporary data paths so development messages and settings do not pollute the user's session. Verify that the nested session's Shell version and extension list match the target.
 - Use the Shell journal for diagnostics (`journalctl -f -o cat /usr/bin/gnome-shell`) and treat any new error as a failure, not as acceptable noise.
-- Run `./tools/check.sh` before committing: it validates the schema, parses all extension modules, and verifies that the committed package matches the source. CI runs the same checks.
+- Run `./tools/check.sh` before committing: it validates the schema, parses all extension modules, runs the network and power action tests, and verifies that the committed package matches the source. CI runs the same checks.
 - Before starting a nested Shell or any other heavy test, leave at least 1.2 GiB of `MemAvailable` for the system and the active desktop; run one nested session at a time and confirm that the test processes have exited afterward. A memory-pressure shortcut that sacrifices the live session is a failed test, not a test result.
-- Nested sessions validate layout, input, and lifecycle, but not login restoration, lock screen, power events, or true resource cost. Test those in the real session after logout.
+- Nested sessions validate layout, input, lifecycle, and the isolated lock service, but not login restoration, actual power events, or true resource cost. Test those in the real session after logout.
 - Multi-monitor logic should be exercised with a nested virtual monitor or a test double; it cannot be validated on the current single-monitor desktop.
 - After every Zorin update, re-check the Shell version, the desktop-icons extension version, and the compatibility module's API assumptions before shipping.
 - Record measured idle and loaded RSS and CPU for the extension in the project's test notes; do not rely on estimates.
 
 ---
 
-**Compatibility note:** This revision is validated against Zorin OS 18.2, GNOME Shell 46.0 (Zorin build), GJS 1.80.2, and a Wayland session. That validation is a point-in-time snapshot. The desktop host layer is still an open decision (section 15) and is the gating risk for the implementation. Stages 1–3 are implemented at the backend, host-adapter, preferences, and widget level; nested test evidence is in `Docs/stage1-test-notes.md` and `Docs/stage2-test-notes.md`. Private Shell internals must remain confined to the compatibility module, and any Zorin or GNOME Shell update requires revalidation before release.
+**Compatibility note:** This revision is validated against Zorin OS 18.2, GNOME Shell 46.0 (Zorin build), GJS 1.80.2, and a Wayland session. That validation is a point-in-time snapshot. The desktop host layer is still an open decision (section 15) and is the gating risk for the implementation. Stages 1–3 are implemented at the backend, host-adapter, preferences, and widget level; nested test evidence is in `Docs/stage1-test-notes.md` and `Docs/stage2-test-notes.md`. Private Shell internals must remain confined to the compatibility module, and any Zorin or GNOME Shell update requires revalidation before release. The one-click Power actions use public D-Bus interfaces and are not part of the private host layer.

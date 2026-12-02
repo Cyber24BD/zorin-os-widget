@@ -14,6 +14,7 @@ const TYPE_LABELS = Object.freeze({
     clock: 'Clock',
     system: 'System Monitor',
     network: 'Network',
+    power: 'Power',
 });
 
 const CLOCK_DEFAULTS = Object.freeze({
@@ -39,6 +40,16 @@ const NETWORK_DEFAULTS = Object.freeze({
     showMonth: true,
     showInterface: true,
     showTrackingSince: true,
+    showTitle: true,
+    compact: false,
+});
+
+const POWER_DEFAULTS = Object.freeze({
+    showLock: true,
+    showLogout: true,
+    showSuspend: true,
+    showRestart: true,
+    showPowerOff: true,
     showTitle: true,
     compact: false,
 });
@@ -75,7 +86,8 @@ function readWidgets() {
             continue;
         const defaults = raw.type === 'clock' ? CLOCK_DEFAULTS :
             raw.type === 'system' ? SYSTEM_DEFAULTS :
-            raw.type === 'network' ? NETWORK_DEFAULTS : {};
+            raw.type === 'network' ? NETWORK_DEFAULTS :
+            raw.type === 'power' ? POWER_DEFAULTS : {};
         const settings = { ...defaults };
         if (isObject(raw.settings)) {
             for (const key of Object.keys(defaults)) {
@@ -152,6 +164,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['clock', 'Clock', 'Time and date'],
             ['system', 'System Monitor', 'CPU, memory, disk, load, uptime, and temperature'],
             ['network', 'Network', 'Live speed, today and monthly usage, and the active interface'],
+            ['power', 'Power', 'One-click lock, logout, suspend, restart, and power off'],
         ]) {
             const row = new Adw.ActionRow({ title, subtitle });
             const button = new Gtk.Button({
@@ -359,6 +372,8 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             this._addSystemRows(expander, widget);
         else if (widget.type === 'network')
             this._addNetworkRows(expander, widget);
+        else if (widget.type === 'power')
+            this._addPowerRows(expander, widget);
 
         this._addDesignRows(expander, widget);
         this._widgetsGroup.add(expander);
@@ -408,6 +423,28 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['showCurrent', 'Show current speed'],
             ['showInterface', 'Show active interface'],
             ['showTrackingSince', 'Show tracking start date'],
+            ['showTitle', 'Show title'],
+            ['compact', 'Compact layout'],
+        ]) {
+            this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {
+                widget.settings[key] = value;
+                this._queueWidgetUpdate(widget);
+            });
+        }
+    }
+
+    _addPowerRows(expander, widget) {
+        expander.add_row(new Adw.ActionRow({
+            title: 'Actions run immediately',
+            subtitle: 'There is no confirmation. Save work before using Log out, Restart, or Power off.',
+            activatable: false,
+        }));
+        for (const [key, title] of [
+            ['showLock', 'Show Lock screen'],
+            ['showLogout', 'Show Log out'],
+            ['showSuspend', 'Show Suspend'],
+            ['showRestart', 'Show Restart'],
+            ['showPowerOff', 'Show Power off'],
             ['showTitle', 'Show title'],
             ['compact', 'Compact layout'],
         ]) {
