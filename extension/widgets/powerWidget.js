@@ -44,16 +44,17 @@ class PowerView {
         this._busy = false;
         this._destroyed = false;
         this._buttons = new Map();
+        this._slots = new Map();
 
         this._title = new St.Label({
             text: 'POWER',
             style_class: 'zorin-widgets-power-title',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.START,
         });
         this._actions = new St.BoxLayout({
             vertical: true,
             x_expand: true,
+            y_expand: true,
+            style_class: 'zorin-widgets-power-actions',
         });
         this._status = new St.Label({
             text: '',
@@ -110,24 +111,29 @@ class PowerView {
         this._destroyed = true;
         this._running = false;
         this._buttons.clear();
+        this._slots.clear();
         if (this.actor) {
             this.actor.destroy();
             this.actor = null;
         }
         this._title = null;
         this._actions = null;
+        this._slots = null;
         this._status = null;
     }
 
     _buildButton(actionKey) {
         const action = POWER_ACTIONS[actionKey];
         const classes = ['zorin-widgets-power-action'];
-        if (action.destructive)
+        if (actionKey === 'powerOff')
+            classes.push('zorin-widgets-power-action-poweroff');
+        else if (action.destructive)
             classes.push('zorin-widgets-power-action-destructive');
 
         const button = new St.Button({
             style_class: classes.join(' '),
             x_expand: true,
+            y_expand: true,
             can_focus: true,
             reactive: false,
         });
@@ -145,15 +151,27 @@ class PowerView {
             x_expand: true,
             x_align: Clutter.ActorAlign.START,
             y_align: Clutter.ActorAlign.CENTER,
-            margin_left: 8,
             style_class: 'zorin-widgets-power-label',
         });
-        row.add_child(icon);
+        const iconSlot = new St.Bin({
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'zorin-widgets-power-icon-slot',
+        });
+        iconSlot.set_child(icon);
+        row.add_child(iconSlot);
         row.add_child(label);
         button.set_child(row);
         button.connect('clicked', () => this._invoke(actionKey));
+
+        const slot = new St.Bin({
+            x_expand: true,
+            y_expand: true,
+            style_class: 'zorin-widgets-power-slot',
+        });
+        slot.set_child(button);
         this._buttons.set(actionKey, button);
-        return button;
+        this._slots.set(actionKey, slot);
+        return slot;
     }
 
     _applySettings() {
@@ -163,10 +181,22 @@ class PowerView {
         this.actor.style_class = this._settings.compact
             ? 'zorin-widgets-power-content zorin-widgets-compact'
             : 'zorin-widgets-power-content';
+        let visibleCount = 0;
+        for (const actionKey of this._buttons.keys()) {
+            const settingKey = SETTING_BY_ACTION[actionKey];
+            if (this._settings[settingKey] !== false)
+                visibleCount += 1;
+        }
+
+        const expandRows = visibleCount >= 4;
         for (const [actionKey, button] of this._buttons) {
             const settingKey = SETTING_BY_ACTION[actionKey];
-            button.visible = this._settings[settingKey] !== false;
-            button.margin_bottom = this._settings.compact ? 4 : 6;
+            const visible = this._settings[settingKey] !== false;
+            const slot = this._slots.get(actionKey);
+            button.visible = visible;
+            button.y_expand = expandRows;
+            slot.visible = visible;
+            slot.y_expand = expandRows;
         }
     }
 

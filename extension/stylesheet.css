@@ -61,7 +61,7 @@
 .zorin-widgets-system-content,
 .zorin-widgets-network-content,
 .zorin-widgets-power-content {
-    padding: 14px 16px;
+    padding: 12px 14px;
 }
 
 .zorin-widgets-system-content.zorin-widgets-compact,
@@ -94,7 +94,7 @@
     font-weight: bold;
     letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.56);
-    padding-bottom: 6px;
+    padding-bottom: 7px;
 }
 
 .zorin-widgets-metric-row {
@@ -133,36 +133,59 @@
 }
 
 .zorin-widgets-power-action {
-    padding: 7px 10px;
-    border-radius: 9px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background-color: rgba(255, 255, 255, 0.07);
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.055);
 }
 
 .zorin-widgets-power-action:hover {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.13);
 }
 
 .zorin-widgets-power-action:active {
-    background-color: rgba(255, 255, 255, 0.20);
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.zorin-widgets-power-slot {
+    padding-bottom: 4px;
 }
 
 .zorin-widgets-power-action-destructive {
-    border-color: rgba(255, 132, 112, 0.20);
-    background-color: rgba(255, 90, 80, 0.10);
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
-.zorin-widgets-power-action-destructive:hover {
-    background-color: rgba(255, 90, 80, 0.18);
+.zorin-widgets-power-action-poweroff {
+    background-color: rgba(255, 92, 78, 0.13);
+    border-color: rgba(255, 128, 112, 0.26);
+}
+
+.zorin-widgets-power-action-poweroff:hover {
+    background-color: rgba(255, 92, 78, 0.20);
+    border-color: rgba(255, 142, 126, 0.38);
+}
+
+.zorin-widgets-power-action-poweroff:active {
+    background-color: rgba(255, 92, 78, 0.27);
+}
+
+.zorin-widgets-power-icon-slot {
+    padding-right: 9px;
 }
 
 .zorin-widgets-power-label {
     font-size: 13px;
     font-weight: 600;
-    color: #ffffff;
+    color: #f5f7fa;
 }
 
 .zorin-widgets-power-action-destructive .zorin-widgets-power-label {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.zorin-widgets-power-action-poweroff .zorin-widgets-power-label {
     color: #ffb4a8;
 }
 
@@ -171,45 +194,63 @@
 }
 
 .zorin-widgets-power-action-destructive .zorin-widgets-power-icon {
+    color: rgba(255, 255, 255, 0.76);
+}
+
+.zorin-widgets-power-action-poweroff .zorin-widgets-power-icon {
     color: #ffb4a8;
 }
 
 .zorin-widgets-power-status {
+    padding-top: 4px;
     font-size: 11px;
     color: #ffb4a8;
-    padding-top: 4px;
 }
 
 .zorin-widgets-preset-light .zorin-widgets-power-action {
-    background-color: rgba(28, 34, 44, 0.06);
+    background-color: rgba(28, 34, 44, 0.045);
     border-color: rgba(28, 34, 44, 0.10);
 }
 
 .zorin-widgets-preset-light .zorin-widgets-power-action:hover {
-    background-color: rgba(28, 34, 44, 0.12);
+    background-color: rgba(28, 34, 44, 0.10);
+    border-color: rgba(28, 34, 44, 0.14);
 }
 
 .zorin-widgets-preset-light .zorin-widgets-power-label {
     color: #20242c;
 }
 
+.zorin-widgets-preset-light .zorin-widgets-power-action-destructive .zorin-widgets-power-label {
+    color: rgba(32, 36, 44, 0.82);
+}
+
 .zorin-widgets-preset-light .zorin-widgets-power-icon {
     color: rgba(32, 36, 44, 0.78);
 }
 
-.zorin-widgets-preset-light .zorin-widgets-power-action-destructive {
-    background-color: rgba(180, 40, 30, 0.07);
-    border-color: rgba(180, 40, 30, 0.15);
+.zorin-widgets-preset-light .zorin-widgets-power-status {
+    color: #a12d25;
 }
 
-.zorin-widgets-preset-light .zorin-widgets-power-action-destructive .zorin-widgets-power-label,
-.zorin-widgets-preset-light .zorin-widgets-power-action-destructive .zorin-widgets-power-icon {
+.zorin-widgets-preset-light .zorin-widgets-power-action-poweroff {
+    background-color: rgba(180, 40, 30, 0.07);
+    border-color: rgba(180, 40, 30, 0.16);
+}
+
+.zorin-widgets-preset-light .zorin-widgets-power-action-poweroff .zorin-widgets-power-label,
+.zorin-widgets-preset-light .zorin-widgets-power-action-poweroff .zorin-widgets-power-icon {
     color: #a12d25;
 }
 
 .zorin-widgets-preset-accent .zorin-widgets-power-action {
-    background-color: rgba(255, 190, 92, 0.08);
-    border-color: rgba(255, 190, 92, 0.16);
+    background-color: rgba(255, 190, 92, 0.06);
+    border-color: rgba(255, 190, 92, 0.12);
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-power-action:hover {
+    background-color: rgba(255, 190, 92, 0.12);
+    border-color: rgba(255, 190, 92, 0.20);
 }
 
 .zorin-widgets-preset-accent .zorin-widgets-power-label,
@@ -217,14 +258,27 @@
     color: #ffe2a8;
 }
 
-.zorin-widgets-preset-accent .zorin-widgets-power-action-destructive .zorin-widgets-power-label,
-.zorin-widgets-preset-accent .zorin-widgets-power-action-destructive .zorin-widgets-power-icon {
+.zorin-widgets-preset-accent .zorin-widgets-power-action-poweroff {
+    background-color: rgba(255, 92, 78, 0.14);
+    border-color: rgba(255, 128, 112, 0.28);
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-power-action-poweroff .zorin-widgets-power-label,
+.zorin-widgets-preset-accent .zorin-widgets-power-action-poweroff .zorin-widgets-power-icon {
     color: #ffb4a8;
+}
+
+.zorin-widgets-compact .zorin-widgets-power-slot {
+    padding-bottom: 3px;
 }
 
 .zorin-widgets-compact .zorin-widgets-power-action {
     padding: 4px 8px;
     border-radius: 7px;
+}
+
+.zorin-widgets-compact .zorin-widgets-power-icon-slot {
+    padding-right: 7px;
 }
 
 .zorin-widgets-compact .zorin-widgets-power-label {
