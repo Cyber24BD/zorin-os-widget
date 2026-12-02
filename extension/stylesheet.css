@@ -1,0 +1,136 @@
+/* Desktop widget surfaces. Presets are applied to the frame actor. */
+.zorin-widgets-widget {
+    background-color: rgba(18, 20, 28, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+}
+
+.zorin-widgets-widget.zorin-widgets-preset-midnight {
+    background-color: rgba(18, 20, 28, 0.82);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.zorin-widgets-widget.zorin-widgets-preset-light {
+    background-color: rgba(247, 243, 234, 0.96);
+    border-color: rgba(28, 34, 44, 0.18);
+}
+
+.zorin-widgets-widget.zorin-widgets-preset-accent {
+    background-color: rgba(26, 34, 46, 0.92);
+    border-color: rgba(255, 190, 92, 0.52);
+}
+
+.zorin-widgets-widget.zorin-widgets-preset-transparent {
+    background-color: rgba(18, 20, 28, 0.34);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.zorin-widgets-clock-content {
+    padding: 12px 18px;
+}
+
+.zorin-widgets-clock-time {
+    font-size: 34px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+}
+
+.zorin-widgets-clock-date {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    text-align: center;
+}
+
+.zorin-widgets-preset-light .zorin-widgets-clock-time {
+    color: #20242c;
+}
+
+.zorin-widgets-preset-light .zorin-widgets-clock-date {
+    color: rgba(32, 36, 44, 0.66);
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-clock-time {
+    color: #ffe2a8;
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-clock-date {
+    color: rgba(255, 226, 168, 0.74);
+}
+
+.zorin-widgets-system-content {
+    padding: 14px 16px;
+}
+
+.zorin-widgets-system-content.zorin-widgets-compact {
+    padding: 8px 12px;
+}
+
+.zorin-widgets-compact .zorin-widgets-system-title {
+    font-size: 10px;
+    padding-bottom: 2px;
+}
+
+.zorin-widgets-compact .zorin-widgets-metric-row {
+    padding: 0;
+}
+
+.zorin-widgets-compact .zorin-widgets-metric-label {
+    font-size: 11px;
+}
+
+.zorin-widgets-compact .zorin-widgets-metric-value {
+    font-size: 12px;
+}
+
+.zorin-widgets-system-title {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.56);
+    padding-bottom: 6px;
+}
+
+.zorin-widgets-metric-row {
+    padding: 3px 0;
+}
+
+.zorin-widgets-metric-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.zorin-widgets-metric-value {
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.zorin-widgets-preset-light .zorin-widgets-system-title,
+.zorin-widgets-preset-light .zorin-widgets-metric-label {
+    color: rgba(32, 36, 44, 0.62);
+}
+
+.zorin-widgets-preset-light .zorin-widgets-metric-value {
+    color: #20242c;
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-system-title,
+.zorin-widgets-preset-accent .zorin-widgets-metric-label {
+    color: rgba(255, 226, 168, 0.68);
+}
+
+.zorin-widgets-preset-accent .zorin-widgets-metric-value {
+    color: #ffe2a8;
+}
+
+.zorin-widgets-resize-handle {
+    background-color: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 4px;
+}
+
+.zorin-widgets-preset-light .zorin-widgets-resize-handle {
+    background-color: rgba(32, 36, 44, 0.18);
+    border-color: rgba(32, 36, 44, 0.30);
+}

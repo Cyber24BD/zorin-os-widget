@@ -1,0 +1,18 @@
+# Generated schema cache
+extension/schemas/gschemas.compiled
+
+# Local test data and logs
+/test-data/
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Temporary agent/harness files
+.ptc-repl-*.js

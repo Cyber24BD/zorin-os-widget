@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.zorin-desktop-widgets"
+          path="/org/gnome/shell/extensions/zorin-desktop-widgets/">
+    <key name="appearance-preset" type="s">
+      <default>'midnight'</default>
+      <choices>
+        <choice value='midnight'/>
+        <choice value='light'/>
+        <choice value='accent'/>
+        <choice value='transparent'/>
+      </choices>
+      <summary>Widget appearance preset</summary>
+      <description>The preset used by widgets whose per-instance style is "default".</description>
+    </key>
+    <key name="system-monitor-interval" type="i">
+      <default>5</default>
+      <range min="2" max="60"/>
+      <summary>System sample interval</summary>
+      <description>Seconds between shared CPU, memory, network, and temperature samples.</description>
+    </key>
+    <key name="system-monitor-show-network" type="b">
+      <default>true</default>
+      <summary>Show network throughput</summary>
+      <description>Show receive and transmit rates in new system monitor widgets.</description>
+    </key>
+    <key name="system-monitor-show-temperature" type="b">
+      <default>true</default>
+      <summary>Show temperature</summary>
+      <description>Show the warmest readable hwmon sensor in new system monitor widgets.</description>
+    </key>
+    <key name="pending-action" type="s">
+    <default>''</default>
+    <summary>Pending widget action</summary>
+    <description>One-shot JSON command from preferences; the extension consumes and clears it.</description>
+  </key>
+  <key name="show-resize-handles" type="b">
+      <default>true</default>
+      <summary>Show resize handles</summary>
+      <description>Show the bottom-right resize handle on unlocked widgets.</description>
+    </key>
+  </schema>
+</schemalist>

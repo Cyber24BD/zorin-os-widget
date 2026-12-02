@@ -1,0 +1,545 @@
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk';
+
+import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { INSTANCE_PRESETS, normalizeAppearanceRecord } from './core/appearance.js';
+
+const PRESET_LABELS = ['Midnight', 'Light', 'Accent', 'Transparent'];
+const PRESETS = ['midnight', 'light', 'accent', 'transparent'];
+const INSTANCE_PRESET_LABELS = ['Use global', 'Midnight', 'Light', 'Accent', 'Transparent'];
+
+const TYPE_LABELS = Object.freeze({
+    clock: 'Clock',
+    system: 'System Monitor',
+});
+
+const CLOCK_DEFAULTS = Object.freeze({
+    showSeconds: true,
+    use24Hour: true,
+    showDate: true,
+});
+
+const SYSTEM_DEFAULTS = Object.freeze({
+    showCpu: true,
+    showMemory: true,
+    showNetwork: true,
+    showDisk: false,
+    showLoad: false,
+    showUptime: false,
+    showTemperature: true,
+    showTitle: true,
+    compact: false,
+});
+
+const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'zorin-desktop-widgets']);
+
+function isObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readJson(name) {
+    const path = GLib.build_filenamev([DATA_DIR, name]);
+    try {
+        const [ok, bytes] = Gio.File.new_for_path(path).load_contents(null);
+        return ok ? JSON.parse(new TextDecoder().decode(bytes)) : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function readWidgets() {
+    const instancesDoc = readJson('instances.json');
+    if (!isObject(instancesDoc) || !Array.isArray(instancesDoc.instances))
+        return [];
+
+    const layoutDoc = readJson('layout.json');
+    const appearanceDoc = readJson('appearance.json');
+    const layout = isObject(layoutDoc?.layout) ? layoutDoc.layout : {};
+    const appearance = isObject(appearanceDoc?.appearance) ? appearanceDoc.appearance : {};
+
+    const widgets = [];
+    for (const raw of instancesDoc.instances) {
+        if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.type !== 'string')
+            continue;
+        const defaults = raw.type === 'clock' ? CLOCK_DEFAULTS :
+            raw.type === 'system' ? SYSTEM_DEFAULTS : {};
+        const settings = { ...defaults };
+        if (isObject(raw.settings)) {
+            for (const key of Object.keys(defaults)) {
+                if (typeof raw.settings[key] === typeof defaults[key])
+                    settings[key] = raw.settings[key];
+            }
+        }
+        const flags = {
+            enabled: raw.flags?.enabled !== false,
+            visible: raw.flags?.visible !== false,
+            paused: raw.flags?.paused === true,
+            locked: raw.flags?.locked === true,
+        };
+        const geometry = isObject(layout[raw.id]) ? layout[raw.id] : null;
+        widgets.push({
+            id: raw.id,
+            type: raw.type,
+            settings,
+            flags,
+            geometry,
+            appearance: normalizeAppearanceRecord(appearance[raw.id]),
+        });
+    }
+    return widgets;
+}
+
+function iconButton(iconName, tooltip) {
+    const button = new Gtk.Button({
+        icon_name: iconName,
+        tooltip_text: tooltip,
+        valign: Gtk.Align.CENTER,
+    });
+    button.add_css_class('flat');
+    return button;
+}
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences {
+    fillPreferencesWindow(window) {
+        this._window = window;
+        this._closed = false;
+        this._settings = this.getSettings();
+        this._widgetRows = [];
+        this._lastWidgetKey = null;
+        this._refreshId = 0;
+        this._presetChangedId = 0;
+        this._intervalChangedId = 0;
+
+        const page = new Adw.PreferencesPage({
+            title: 'Widgets',
+            icon_name: 'preferences-desktop-appearance-symbolic',
+        });
+
+        this._widgetsGroup = new Adw.PreferencesGroup({
+            title: 'Your widgets',
+            description: 'Changes apply to the running desktop while the extension is enabled.',
+        });
+        if (typeof this._widgetsGroup.set_header_suffix === 'function') {
+            const refresh = iconButton('view-refresh-symbolic', 'Reload the widget list');
+            refresh.connect('clicked', () => this._rebuildWidgets(true));
+            this._widgetsGroup.set_header_suffix(refresh);
+        }
+        this._rebuildWidgets(true);
+        page.add(this._widgetsGroup);
+
+        const addWidgets = new Adw.PreferencesGroup({
+            title: 'Add widgets',
+            description: 'New widgets appear on the desktop immediately while the extension is enabled.',
+        });
+        for (const [type, title, subtitle] of [
+            ['clock', 'Clock', 'Time and date'],
+            ['system', 'System Monitor', 'CPU, memory, network, disk, load, uptime, and temperature'],
+        ]) {
+            const row = new Adw.ActionRow({ title, subtitle });
+            const button = new Gtk.Button({
+                label: 'Add',
+                valign: Gtk.Align.CENTER,
+            });
+            button.connect('clicked', () => {
+                this._queue({ action: 'create', type });
+            });
+            row.add_suffix(button);
+            row.activatable_widget = button;
+            addWidgets.add(row);
+        }
+        page.add(addWidgets);
+
+        const appearance = new Adw.PreferencesGroup({
+            title: 'Global appearance',
+            description: 'Used by widgets that have the design preset set to Use global.',
+        });
+        const presetRow = new Adw.ComboRow({
+            title: 'Default preset',
+            subtitle: 'Colour and surface treatment for desktop widgets',
+            model: Gtk.StringList.new(PRESET_LABELS),
+        });
+        const currentPreset = Math.max(0, PRESETS.indexOf(this._settings.get_string('appearance-preset')));
+        presetRow.selected = currentPreset;
+        let updatingPreset = false;
+        presetRow.connect('notify::selected', () => {
+            if (updatingPreset || this._closed)
+                return;
+            const preset = PRESETS[presetRow.selected];
+            if (preset)
+                this._settings.set_string('appearance-preset', preset);
+        });
+        this._presetChangedId = this._settings.connect('changed::appearance-preset', () => {
+            const index = PRESETS.indexOf(this._settings.get_string('appearance-preset'));
+            if (index < 0 || index === presetRow.selected)
+                return;
+            updatingPreset = true;
+            presetRow.selected = index;
+            updatingPreset = false;
+        });
+        appearance.add(presetRow);
+
+        const handlesRow = new Adw.SwitchRow({
+            title: 'Show resize handles',
+            subtitle: 'The handle stays hidden while a widget is locked',
+        });
+        this._settings.bind('show-resize-handles', handlesRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        appearance.add(handlesRow);
+        page.add(appearance);
+
+        const monitor = new Adw.PreferencesGroup({
+            title: 'System monitor defaults',
+            description: 'Initial values for newly added system monitors. Existing widgets have their own controls above.',
+        });
+        const intervalRow = new Adw.SpinRow({
+            title: 'Sample interval',
+            subtitle: 'Seconds between shared system samples; applies to every system monitor',
+            adjustment: new Gtk.Adjustment({
+                lower: 2,
+                upper: 60,
+                step_increment: 1,
+                page_increment: 5,
+                value: this._settings.get_int('system-monitor-interval'),
+            }),
+        });
+        let updatingInterval = false;
+        this._intervalChangedId = this._settings.connect('changed::system-monitor-interval', () => {
+            const value = this._settings.get_int('system-monitor-interval');
+            if (Math.round(intervalRow.value) === value)
+                return;
+            updatingInterval = true;
+            intervalRow.value = value;
+            updatingInterval = false;
+        });
+        intervalRow.connect('notify::value', () => {
+            if (updatingInterval || this._closed)
+                return;
+            const value = clamp(Math.round(intervalRow.value), 2, 60);
+            if (value !== this._settings.get_int('system-monitor-interval'))
+                this._settings.set_int('system-monitor-interval', value);
+        });
+        monitor.add(intervalRow);
+
+        const networkRow = new Adw.SwitchRow({
+            title: 'Show network throughput by default',
+            subtitle: 'Applied to new system monitor widgets',
+        });
+        this._settings.bind('system-monitor-show-network', networkRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        monitor.add(networkRow);
+
+        const temperatureRow = new Adw.SwitchRow({
+            title: 'Show temperature by default',
+            subtitle: 'Applied to new system monitor widgets',
+        });
+        this._settings.bind('system-monitor-show-temperature', temperatureRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        monitor.add(temperatureRow);
+
+        page.add(monitor);
+        window.add(page);
+
+        this._refreshId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            if (this._closed) {
+                this._refreshId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            this._rebuildWidgets(false);
+            return GLib.SOURCE_CONTINUE;
+        });
+
+        window.connect('close-request', () => {
+            if (this._closed)
+                return;
+            this._closed = true;
+            if (this._refreshId) {
+                GLib.source_remove(this._refreshId);
+                this._refreshId = 0;
+            }
+            if (this._presetChangedId) {
+                this._settings.disconnect(this._presetChangedId);
+                this._presetChangedId = 0;
+            }
+            if (this._intervalChangedId) {
+                this._settings.disconnect(this._intervalChangedId);
+                this._intervalChangedId = 0;
+            }
+        });
+    }
+
+    _rebuildWidgets(force) {
+        if (this._closed || !this._widgetsGroup)
+            return;
+        const widgets = readWidgets();
+        const key = widgets.map(widget => widget.id + ':' + widget.type).join('|');
+        if (!force && key === this._lastWidgetKey)
+            return;
+        this._lastWidgetKey = key;
+
+        for (const row of this._widgetRows)
+            this._widgetsGroup.remove(row);
+        this._widgetRows = [];
+
+        if (widgets.length === 0) {
+            const empty = new Adw.ActionRow({
+                title: 'No widgets yet',
+                subtitle: 'Use the Add widgets section below to create one.',
+            });
+            empty.sensitive = false;
+            this._widgetsGroup.add(empty);
+            this._widgetRows.push(empty);
+            return;
+        }
+
+        const totals = {};
+        for (const widget of widgets)
+            totals[widget.type] = (totals[widget.type] ?? 0) + 1;
+        const seen = {};
+        for (const widget of widgets) {
+            const base = TYPE_LABELS[widget.type] ?? widget.type;
+            const index = (seen[widget.type] = (seen[widget.type] ?? 0) + 1);
+            const title = totals[widget.type] > 1 ? base + ' ' + index : base;
+            this._widgetRows.push(this._buildWidgetRow(widget, title));
+        }
+    }
+
+    _buildWidgetRow(widget, title) {
+        const expander = new Adw.ExpanderRow({
+            title,
+            subtitle: this._subtitle(widget),
+        });
+
+        const actions = new Gtk.Box({
+            spacing: 4,
+            valign: Gtk.Align.CENTER,
+        });
+        const duplicate = iconButton('edit-copy-symbolic', 'Duplicate this widget');
+        duplicate.connect('clicked', () => {
+            this._queue({ action: 'duplicate', target: widget.id });
+        });
+        actions.append(duplicate);
+        const remove = new Gtk.Button({
+            label: 'Remove',
+            valign: Gtk.Align.CENTER,
+        });
+        remove.add_css_class('flat');
+        remove.add_css_class('destructive-action');
+        remove.connect('clicked', () => this._confirmRemove(widget, title));
+        actions.append(remove);
+        expander.add_suffix(actions);
+
+        this._addSwitch(expander, 'Visible', 'Hide without deleting the widget',
+            widget.flags.visible, value => {
+                widget.flags.visible = value;
+                this._queueWidgetUpdate(widget);
+            });
+        this._addSwitch(expander, 'Lock position', 'Prevent dragging and resizing',
+            widget.flags.locked, value => {
+                widget.flags.locked = value;
+                this._queueWidgetUpdate(widget);
+            });
+        this._addSwitch(expander, 'Pause updates', 'Stop this widget’s timer or system sampling',
+            widget.flags.paused, value => {
+                widget.flags.paused = value;
+                this._queueWidgetUpdate(widget);
+            });
+
+        if (widget.type === 'clock')
+            this._addClockRows(expander, widget);
+        else if (widget.type === 'system')
+            this._addSystemRows(expander, widget);
+
+        this._addDesignRows(expander, widget);
+        this._widgetsGroup.add(expander);
+        return expander;
+    }
+
+    _addClockRows(expander, widget) {
+        this._addSwitch(expander, '24-hour clock', 'Use 24-hour time instead of 12-hour AM/PM',
+            widget.settings.use24Hour !== false, value => {
+                widget.settings.use24Hour = value;
+                this._queueWidgetUpdate(widget);
+            });
+        this._addSwitch(expander, 'Show seconds', 'Include seconds in the time',
+            widget.settings.showSeconds !== false, value => {
+                widget.settings.showSeconds = value;
+                this._queueWidgetUpdate(widget);
+            });
+        this._addSwitch(expander, 'Show date', 'Show the weekday and date below the time',
+            widget.settings.showDate !== false, value => {
+                widget.settings.showDate = value;
+                this._queueWidgetUpdate(widget);
+            });
+    }
+
+    _addSystemRows(expander, widget) {
+        for (const [key, title] of [
+            ['showCpu', 'Show CPU'],
+            ['showMemory', 'Show memory'],
+            ['showNetwork', 'Show network throughput'],
+            ['showDisk', 'Show disk usage'],
+            ['showLoad', 'Show load average'],
+            ['showUptime', 'Show uptime'],
+            ['showTemperature', 'Show temperature'],
+            ['showTitle', 'Show title'],
+            ['compact', 'Compact layout'],
+        ]) {
+            this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {
+                widget.settings[key] = value;
+                this._queueWidgetUpdate(widget);
+            });
+        }
+    }
+
+    _addDesignRows(expander, widget) {
+        const presetRow = new Adw.ComboRow({
+            title: 'Design preset',
+            subtitle: 'Override the global preset for this widget',
+            model: Gtk.StringList.new(INSTANCE_PRESET_LABELS),
+        });
+        const current = Math.max(0, INSTANCE_PRESETS.indexOf(widget.appearance.preset));
+        presetRow.selected = current;
+        presetRow.connect('notify::selected', () => {
+            if (this._closed)
+                return;
+            widget.appearance = {
+                ...widget.appearance,
+                preset: INSTANCE_PRESETS[presetRow.selected] ?? 'default',
+            };
+            this._queueWidgetUpdate(widget);
+        });
+        expander.add_row(presetRow);
+
+        const radius = Number.isFinite(widget.appearance.overrides.borderRadius)
+            ? widget.appearance.overrides.borderRadius : 16;
+        const radiusRow = new Adw.SpinRow({
+            title: 'Corner radius',
+            subtitle: 'Pixels; the default surface uses 16',
+            adjustment: new Gtk.Adjustment({
+                lower: 0,
+                upper: 64,
+                step_increment: 1,
+                page_increment: 4,
+                value: radius,
+            }),
+        });
+        radiusRow.connect('notify::value', () => {
+            if (this._closed)
+                return;
+            const value = clamp(Math.round(radiusRow.value), 0, 64);
+            if (widget.appearance.overrides.borderRadius === value)
+                return;
+            widget.appearance = {
+                ...widget.appearance,
+                overrides: { ...widget.appearance.overrides, borderRadius: value },
+            };
+            this._queueWidgetUpdate(widget);
+        });
+        expander.add_row(radiusRow);
+
+        const opacityPercent = Math.round((widget.appearance.overrides.opacity ?? 1) * 100);
+        const opacityRow = new Adw.SpinRow({
+            title: 'Surface opacity',
+            subtitle: 'Percentage; 100 keeps the preset fully opaque',
+            adjustment: new Gtk.Adjustment({
+                lower: 40,
+                upper: 100,
+                step_increment: 5,
+                page_increment: 10,
+                value: opacityPercent,
+            }),
+        });
+        opacityRow.digits = 0;
+        opacityRow.connect('notify::value', () => {
+            if (this._closed)
+                return;
+            const percent = clamp(Math.round(opacityRow.value), 40, 100);
+            const overrides = { ...widget.appearance.overrides };
+            if (percent >= 100)
+                delete overrides.opacity;
+            else
+                overrides.opacity = percent / 100;
+            widget.appearance = { ...widget.appearance, overrides };
+            this._queueWidgetUpdate(widget);
+        });
+        expander.add_row(opacityRow);
+    }
+
+    _addSwitch(expander, title, subtitle, active, callback) {
+        const row = new Adw.SwitchRow({ title, subtitle });
+        row.active = Boolean(active);
+        row.connect('notify::active', () => {
+            if (!this._closed)
+                callback(Boolean(row.active));
+        });
+        expander.add_row(row);
+        return row;
+    }
+
+    _queueWidgetUpdate(widget) {
+        this._queue({
+            action: 'update',
+            target: widget.id,
+            settings: { ...widget.settings },
+            appearance: {
+                ...widget.appearance,
+                overrides: { ...widget.appearance.overrides },
+            },
+            flags: { ...widget.flags },
+        });
+    }
+
+    _subtitle(widget) {
+        const label = TYPE_LABELS[widget.type] ?? widget.type;
+        const size = widget.geometry && Number.isFinite(widget.geometry.width) &&
+            Number.isFinite(widget.geometry.height)
+            ? widget.geometry.width + '×' + widget.geometry.height : '';
+        let state = 'On desktop';
+        if (!widget.flags.visible)
+            state = 'Hidden';
+        else if (widget.flags.locked)
+            state = 'Locked';
+        else if (widget.flags.paused)
+            state = 'Paused';
+        return [label, size, state].filter(Boolean).join(' • ');
+    }
+
+    _confirmRemove(widget, title) {
+        const remove = () => this._queue({ action: 'remove', target: widget.id });
+        if (!Adw.MessageDialog || !(this._window instanceof Gtk.Window)) {
+            remove();
+            return;
+        }
+        const dialog = new Adw.MessageDialog({
+            transient_for: this._window,
+            heading: 'Remove ' + title + '?',
+            body: 'The widget and its saved position and settings will be removed.',
+        });
+        dialog.add_response('cancel', 'Cancel');
+        dialog.add_response('remove', 'Remove');
+        dialog.set_response_appearance('remove', Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.set_close_response('cancel');
+        dialog.connect('response', (dialog, response) => {
+            if (response === 'remove' && !this._closed)
+                remove();
+            dialog.destroy();
+        });
+        dialog.present();
+    }
+
+    _queue(payload) {
+        if (this._closed || !this._settings)
+            return;
+        try {
+            this._settings.set_string('pending-action', JSON.stringify({
+                id: GLib.uuid_string_random(),
+                ...payload,
+            }));
+        } catch (error) {
+            // The extension can be disabled during the write; leave the UI open.
+        }
+    }
+}
