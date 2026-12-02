@@ -5,6 +5,8 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import { INSTANCE_PRESETS, normalizeAppearanceRecord } from './core/appearance.js';
+import { listAudioSources } from './providers/audioSources.js';
+import { defaultRecordingFolder, defaultScreenshotFolder } from './providers/captureUtils.js';
 
 const PRESET_LABELS = ['Midnight', 'Light', 'Accent', 'Transparent'];
 const PRESETS = ['midnight', 'light', 'accent', 'transparent'];
@@ -15,6 +17,7 @@ const TYPE_LABELS = Object.freeze({
     system: 'System Monitor',
     network: 'Network',
     power: 'Power',
+    capture: 'Capture',
 });
 
 const CLOCK_DEFAULTS = Object.freeze({
@@ -54,6 +57,13 @@ const POWER_DEFAULTS = Object.freeze({
     compact: false,
 });
 
+const CAPTURE_DEFAULTS = Object.freeze({
+    showTitle: true,
+    showFolders: true,
+    showLastCapture: true,
+    compact: false,
+});
+
 const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'zorin-desktop-widgets']);
 
 function isObject(value) {
@@ -87,7 +97,8 @@ function readWidgets() {
         const defaults = raw.type === 'clock' ? CLOCK_DEFAULTS :
             raw.type === 'system' ? SYSTEM_DEFAULTS :
             raw.type === 'network' ? NETWORK_DEFAULTS :
-            raw.type === 'power' ? POWER_DEFAULTS : {};
+            raw.type === 'power' ? POWER_DEFAULTS :
+            raw.type === 'capture' ? CAPTURE_DEFAULTS : {};
         const settings = { ...defaults };
         if (isObject(raw.settings)) {
             for (const key of Object.keys(defaults)) {
@@ -165,6 +176,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['system', 'System Monitor', 'CPU, memory, disk, load, uptime, and temperature'],
             ['network', 'Network', 'Live speed, today and monthly usage, and the active interface'],
             ['power', 'Power', 'One-click lock, logout, suspend, restart, and power off'],
+            ['capture', 'Capture', 'Screenshots and screen recordings with optional audio'],
         ]) {
             const row = new Adw.ActionRow({ title, subtitle });
             const button = new Gtk.Button({
@@ -260,6 +272,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
 
         page.add(monitor);
         window.add(page);
+        window.add(this._buildCapturePage());
 
         this._refreshId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             if (this._closed) {
@@ -374,6 +387,8 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             this._addNetworkRows(expander, widget);
         else if (widget.type === 'power')
             this._addPowerRows(expander, widget);
+        else if (widget.type === 'capture')
+            this._addCaptureRows(expander, widget);
 
         this._addDesignRows(expander, widget);
         this._widgetsGroup.add(expander);
@@ -433,6 +448,294 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         }
     }
 
+    _buildCapturePage() {
+        const page = new Adw.PreferencesPage({
+            title: 'Capture',
+            icon_name: 'camera-photo-symbolic',
+        });
+
+        const saving = new Adw.PreferencesGroup({
+            title: 'Saving',
+            description: 'Choose where screenshots and recordings are stored. Defaults are created on first use.',
+        });
+        this._addFolderRow(saving, {
+            title: 'Screenshots folder',
+            subtitle: 'PNG files',
+            key: 'capture-screenshot-folder',
+            fallback: defaultScreenshotFolder(),
+        });
+        this._addFolderRow(saving, {
+            title: 'Recordings folder',
+            subtitle: 'WebM files with optional Opus audio',
+            key: 'capture-recording-folder',
+            fallback: defaultRecordingFolder(),
+        });
+        this._addEntryRow(saving, 'Screenshot name prefix', 'Appears before the date and time',
+            'capture-screenshot-prefix');
+        this._addEntryRow(saving, 'Recording name prefix', 'Appears before the date and time',
+            'capture-recording-prefix');
+
+        this._addSpinRow(saving, 'Screenshot delay', 'Seconds to wait before taking the picture',
+            'capture-screenshot-delay', 0, 10, 1,
+            this._settings.get_int('capture-screenshot-delay'));
+        this._addSwitchRow(saving, 'Copy screenshots to clipboard', 'Copies the PNG after saving',
+            'capture-screenshot-copy');
+        this._addSwitchRow(saving, 'Include cursor in screenshots', 'Applies to full-screen and window captures',
+            'capture-screenshot-cursor');
+        page.add(saving);
+
+        const recording = new Adw.PreferencesGroup({
+            title: 'Recording',
+            description: 'Native GNOME screen recording, with optional audio mixed in after you stop.',
+        });
+        this._addSpinRow(recording, 'Frame rate', 'Frames per second; higher values use more CPU',
+            'capture-recording-fps', 15, 60, 1,
+            this._settings.get_int('capture-recording-fps'));
+        this._addSpinRow(recording, 'Countdown', 'Seconds before recording starts',
+            'capture-recording-countdown', 0, 10, 1,
+            this._settings.get_int('capture-recording-countdown'));
+        this._addSpinRow(recording, 'Maximum duration', 'Seconds; 0 means record until stopped',
+            'capture-recording-max-duration', 0, 7200, 30,
+            this._settings.get_int('capture-recording-max-duration'));
+        this._addSwitchRow(recording, 'Show cursor in recordings', 'Uses the native GNOME setting',
+            'capture-recording-cursor');
+        page.add(recording);
+
+        const audio = new Adw.PreferencesGroup({
+            title: 'Audio',
+            description: 'Audio is recorded through PipeWire alongside the native video and muxed when you stop. Select Automatic unless you need a specific device.',
+        });
+        const audioModes = ['none', 'microphone', 'system', 'both'];
+        const audioLabels = ['No audio', 'Microphone', 'System audio', 'Microphone + system'];
+        this._addComboRow(audio, 'Audio source', 'Default is off for privacy',
+            audioLabels, Math.max(0, audioModes.indexOf(this._settings.get_string('capture-audio-mode'))),
+            index => this._settings.set_string('capture-audio-mode', audioModes[index]));
+
+        const micRow = new Adw.ComboRow({
+            title: 'Microphone device',
+            subtitle: 'Automatic uses the current default input',
+        });
+        audio.add(micRow);
+        const outputRow = new Adw.ComboRow({
+            title: 'System audio device',
+            subtitle: 'Automatic records the current default output monitor',
+        });
+        audio.add(outputRow);
+        this._populateAudioDevices(micRow, outputRow);
+
+        this._addSpinRow(audio, 'Audio gain', '0.0 to 2.0; 1.0 is unchanged',
+            'capture-audio-gain', 0, 2, 0.05,
+            this._settings.get_double('capture-audio-gain'), 2, true);
+        this._addComboRow(audio, 'Channels', 'Mono is smaller; stereo preserves separation',
+            ['Mono', 'Stereo'], this._settings.get_int('capture-audio-channels') === 1 ? 0 : 1,
+            index => this._settings.set_int('capture-audio-channels', index === 0 ? 1 : 2));
+        const bitrates = [32, 64, 96, 128, 192];
+        this._addComboRow(audio, 'Opus bitrate', 'Higher values preserve more detail',
+            bitrates.map(value => value + ' kbps'),
+            Math.max(0, bitrates.indexOf(this._settings.get_int('capture-audio-bitrate'))),
+            index => this._settings.set_int('capture-audio-bitrate', bitrates[index]));
+        audio.add(new Adw.ActionRow({
+            title: 'Audio notes',
+            subtitle: 'System audio is captured from a PipeWire output monitor. Apps that block monitor capture may produce silence.',
+            activatable: false,
+        }));
+        page.add(audio);
+
+        const access = new Adw.PreferencesGroup({
+            title: 'Access',
+            description: 'Open Capture without leaving a full-screen app.',
+        });
+        this._addSwitchRow(access, 'Floating capture button', 'Draggable button on the desktop; click to open Capture',
+            'capture-floating-button');
+        this._addSwitchRow(access, 'Quick Settings tile', 'Also show Capture in the system menu',
+            'capture-quick-settings');
+        this._addShortcutRow(access, 'Capture panel shortcut',
+            'Opens the full-screen screenshot and recording panel', 'capture-overlay-shortcut');
+        this._addShortcutRow(access, 'Start / stop recording shortcut',
+            'Starts a full-screen recording, or stops the active one', 'capture-record-shortcut');
+        page.add(access);
+
+        return page;
+    }
+
+    _addFolderRow(group, {title, subtitle, key, fallback}) {
+        const row = new Adw.ActionRow({
+            title,
+            subtitle: this._settings.get_string(key) || fallback,
+        });
+        const choose = new Gtk.Button({label: 'Choose…', valign: Gtk.Align.CENTER});
+        choose.connect('clicked', () => this._chooseFolder(row, key, title, fallback));
+        row.add_suffix(choose);
+        const reset = iconButton('edit-clear-symbolic', 'Use the default folder');
+        reset.connect('clicked', () => {
+            this._settings.set_string(key, '');
+            row.subtitle = fallback;
+        });
+        row.add_suffix(reset);
+        group.add(row);
+    }
+
+    _chooseFolder(row, key, title, fallback) {
+        try {
+            const dialog = new Gtk.FileDialog({title: 'Choose ' + title});
+            const current = this._settings.get_string(key) || fallback;
+            if (current && GLib.file_test(current, GLib.FileTest.EXISTS))
+                dialog.set_initial_folder(Gio.File.new_for_path(current));
+            dialog.select_folder(this._window, null, (dialogObject, result) => {
+                try {
+                    const folder = dialogObject.select_folder_finish(result);
+                    const path = folder?.get_path();
+                    if (!path || this._closed)
+                        return;
+                    this._settings.set_string(key, path);
+                    row.subtitle = path;
+                } catch (error) {
+                    // Closing the chooser is not an error worth reporting.
+                }
+            });
+        } catch (error) {
+            // A missing portal or chooser should not break the preferences window.
+        }
+    }
+
+    _addEntryRow(group, title, subtitle, key) {
+        const row = new Adw.ActionRow({title, subtitle});
+        const entry = new Gtk.Entry({
+            text: this._settings.get_string(key),
+            width_chars: 20,
+            valign: Gtk.Align.CENTER,
+        });
+        entry.connect('changed', () => {
+            if (!this._closed)
+                this._settings.set_string(key, entry.get_text());
+        });
+        row.add_suffix(entry);
+        row.activatable_widget = entry;
+        group.add(row);
+        return row;
+    }
+
+    _addSwitchRow(group, title, subtitle, key) {
+        const row = new Adw.SwitchRow({title, subtitle});
+        this._settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+        return row;
+    }
+
+    _addSpinRow(group, title, subtitle, key, lower, upper, step, value, digits = 0, double = false) {
+        const row = new Adw.SpinRow({
+            title,
+            subtitle,
+            digits,
+            adjustment: new Gtk.Adjustment({
+                lower,
+                upper,
+                step_increment: step,
+                page_increment: step * 5,
+                value,
+            }),
+        });
+        let syncing = false;
+        row.connect('notify::value', () => {
+            if (syncing || this._closed)
+                return;
+            const next = Math.max(lower, Math.min(upper, row.value));
+            if (double)
+                this._settings.set_double(key, next);
+            else
+                this._settings.set_int(key, Math.round(next));
+        });
+        group.add(row);
+        return row;
+    }
+
+    _addComboRow(group, title, subtitle, labels, selected, callback) {
+        const row = new Adw.ComboRow({
+            title,
+            subtitle,
+            model: Gtk.StringList.new(labels),
+        });
+        row.selected = Math.max(0, Math.min(labels.length - 1, selected));
+        row.connect('notify::selected', () => {
+            if (!this._closed)
+                callback(row.selected);
+        });
+        group.add(row);
+        return row;
+    }
+
+    _addShortcutRow(group, title, subtitle, key) {
+        const row = new Adw.ActionRow({title, subtitle});
+        const current = this._settings.get_strv(key)[0] ?? '';
+        const entry = new Gtk.Entry({
+            text: current,
+            width_chars: 18,
+            valign: Gtk.Align.CENTER,
+            placeholder_text: '<Super><Shift>s',
+        });
+        const apply = new Gtk.Button({label: 'Apply', valign: Gtk.Align.CENTER});
+        apply.connect('clicked', () => {
+            const text = entry.get_text().trim();
+            entry.remove_css_class('error');
+            let valid = false;
+            try {
+                const parsed = Gtk.accelerator_parse(text);
+                valid = Boolean(parsed?.[0]);
+            } catch (error) {
+                valid = false;
+            }
+            if (text.length === 0) {
+                this._settings.set_strv(key, []);
+                row.subtitle = subtitle + ' • Disabled';
+                return;
+            }
+            if (!valid) {
+                entry.add_css_class('error');
+                return;
+            }
+            this._settings.set_strv(key, [text]);
+            row.subtitle = subtitle + '  •  ' + text;
+        });
+        row.add_suffix(entry);
+        row.add_suffix(apply);
+        group.add(row);
+        return row;
+    }
+
+    async _populateAudioDevices(micRow, outputRow) {
+        try {
+            const sources = await listAudioSources({refresh: true});
+            if (this._closed)
+                return;
+            this._fillDeviceRow(micRow, sources.microphones, 'capture-audio-device',
+                'Automatic microphone');
+            this._fillDeviceRow(outputRow, sources.outputs, 'capture-audio-system-device',
+                'Automatic output monitor');
+        } catch (error) {
+            if (micRow)
+                micRow.subtitle = 'Could not list PipeWire devices; Automatic will be used.';
+        }
+    }
+
+    _fillDeviceRow(row, devices, key, automaticLabel) {
+        if (!row)
+            return;
+        const labels = [automaticLabel];
+        const ids = [''];
+        for (const device of devices ?? []) {
+            labels.push(device.description);
+            ids.push(device.id);
+        }
+        row.model = Gtk.StringList.new(labels);
+        const configured = this._settings.get_string(key);
+        const index = Math.max(0, ids.indexOf(configured));
+        row.selected = index;
+        row.connect('notify::selected', () => {
+            if (this._closed)
+                return;
+            this._settings.set_string(key, ids[row.selected] ?? '');
+        });
+    }
     _addPowerRows(expander, widget) {
         expander.add_row(new Adw.ActionRow({
             title: 'Actions run immediately',
@@ -446,6 +749,20 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['showRestart', 'Show Restart'],
             ['showPowerOff', 'Show Power off'],
             ['showTitle', 'Show title'],
+            ['compact', 'Compact layout'],
+        ]) {
+            this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {
+                widget.settings[key] = value;
+                this._queueWidgetUpdate(widget);
+            });
+        }
+    }
+
+    _addCaptureRows(expander, widget) {
+        for (const [key, title] of [
+            ['showTitle', 'Show title'],
+            ['showFolders', 'Show folder shortcuts'],
+            ['showLastCapture', 'Show last capture'],
             ['compact', 'Compact layout'],
         ]) {
             this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {

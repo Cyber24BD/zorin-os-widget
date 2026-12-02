@@ -15,7 +15,7 @@ export class InstanceManager {
     constructor({
         registry, host, diagnostics, onDirty, scheduler = null,
         globalPreset = 'midnight', showResizeHandles = true,
-        globalDefaults = {}, onOpenPreferences = null,
+        globalDefaults = {}, onOpenPreferences = null, services = null,
     }) {
         this._registry = registry;
         this._host = host;
@@ -26,6 +26,7 @@ export class InstanceManager {
         this._showResizeHandles = Boolean(showResizeHandles);
         this._globalDefaults = globalDefaults;
         this._onOpenPreferences = onOpenPreferences;
+        this._services = services ?? {};
         this._instances = new Map();
         this._layout = {};
         this._appearance = {};
@@ -56,6 +57,7 @@ export class InstanceManager {
                 globalPreset: this._globalPreset,
                 showResizeHandles: this._showResizeHandles,
                 scheduler: this._scheduler,
+                services: this._services,
                 host: this._host,
                 diagnostics: this._diagnostics,
                 onLayoutChanged: (id, nextGeometry) => {
@@ -101,6 +103,7 @@ export class InstanceManager {
             globalPreset: this._globalPreset,
             showResizeHandles: this._showResizeHandles,
             scheduler: this._scheduler,
+            services: this._services,
             host: this._host,
             diagnostics: this._diagnostics,
             onLayoutChanged: (changedId, nextGeometry) => {
@@ -195,6 +198,11 @@ export class InstanceManager {
         this._showResizeHandles = visible;
         for (const instance of this._instances.values())
             instance.setShowResizeHandles(visible);
+    }
+
+    setChromeHidden(hidden) {
+        for (const instance of this._instances.values())
+            instance.setChromeHidden(hidden);
     }
 
     reflow() {
@@ -319,6 +327,7 @@ export class InstanceManager {
         this._appearance = {};
         this._onDirty = null;
         this._onOpenPreferences = null;
+        this._services = {};
     }
 
     _normalizeGeometry(definition, raw, index) {

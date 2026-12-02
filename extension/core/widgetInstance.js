@@ -5,7 +5,7 @@ export class WidgetInstance {
     constructor({
         record, definition, geometry, host, diagnostics, onLayoutChanged,
         appearance = null, globalPreset = 'midnight', showResizeHandles = true,
-        scheduler = null, onContextAction = null,
+        scheduler = null, onContextAction = null, services = null,
     }) {
         this._record = record;
         this._definition = definition;
@@ -14,12 +14,14 @@ export class WidgetInstance {
         this._globalPreset = globalPreset;
         this._showResizeHandles = Boolean(showResizeHandles);
         this._scheduler = scheduler;
+        this._services = services ?? {};
         this._host = host;
         this._diagnostics = diagnostics;
         this._onLayoutChanged = onLayoutChanged;
         this._onContextAction = onContextAction;
         this._view = null;
         this._frame = null;
+        this._chromeHidden = false;
         this._destroyed = false;
     }
 
@@ -118,6 +120,12 @@ export class WidgetInstance {
             this._frame.setShowResizeHandle(this._showResizeHandles);
     }
 
+    setChromeHidden(hidden) {
+        this._chromeHidden = Boolean(hidden);
+        if (this._frame)
+            this._frame.setVisible(this._record.flags.visible && !this._chromeHidden);
+    }
+
     destroy() {
         if (this._destroyed)
             return;
@@ -127,6 +135,7 @@ export class WidgetInstance {
         this._definition = null;
         this._host = null;
         this._scheduler = null;
+        this._services = {};
         this._appearance = null;
         this._onLayoutChanged = null;
     }
@@ -149,6 +158,7 @@ export class WidgetInstance {
         let frame = null;
         try {
             view = this._definition.create({
+                ...this._services,
                 settings: { ...this._record.settings },
                 diagnostics: this._diagnostics,
                 scheduler: this._scheduler,
@@ -198,7 +208,7 @@ export class WidgetInstance {
     _syncRuntime() {
         if (!this._frame || !this._view)
             return;
-        this._frame.setVisible(this._record.flags.visible);
+        this._frame.setVisible(this._record.flags.visible && !this._chromeHidden);
         this._frame.setLocked(this._record.flags.locked);
         try {
             if (shouldRefresh(this._record.flags))

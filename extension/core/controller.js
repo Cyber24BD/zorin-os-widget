@@ -14,7 +14,15 @@ import { clockWidgetDefinition } from '../widgets/clockWidget.js';
 import { systemMonitorWidgetDefinition } from '../widgets/systemMonitorWidget.js';
 import { networkWidgetDefinition } from '../widgets/networkWidget.js';
 import { powerWidgetDefinition } from '../widgets/powerWidget.js';
+import { captureWidgetDefinition } from '../widgets/captureWidget.js';
+import { CaptureService } from '../providers/capture.js';
+import { AreaSelector } from '../ui/areaSelector.js';
+import { CaptureOverlay } from '../ui/captureOverlay.js';
+import { FloatingCaptureButton } from '../ui/floatingCaptureButton.js';
+import { CaptureIndicator } from '../ui/quickSettingsCapture.js';
+import { CaptureShortcuts } from './captureShortcuts.js';
 import { defaultFlags } from './lifecycle.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const DOCUMENTS = Object.freeze({
     instances: 'instances.json',
@@ -39,6 +47,12 @@ export class DesktopWidgetsController {
         this._systemProvider = null;
         this._networkProvider = null;
         this._networkKeepAlive = null;
+        this._captureService = null;
+        this._captureOverlay = null;
+        this._floatingCapture = null;
+        this._captureIndicator = null;
+        this._areaSelector = null;
+        this._captureShortcuts = null;
         this._settingsUnsubscribe = null;
         this._saveTimer = 0;
         this._snapshotTimer = 0;
@@ -54,6 +68,7 @@ export class DesktopWidgetsController {
             this._registry.register(systemMonitorWidgetDefinition);
             this._registry.register(networkWidgetDefinition);
             this._registry.register(powerWidgetDefinition);
+            this._registry.register(captureWidgetDefinition);
             this._settings = new ExtensionSettings({
                 extension: this._extension,
                 diagnostics: this._diagnostics,
@@ -73,6 +88,31 @@ export class DesktopWidgetsController {
                 intervalMs: 5000,
                 collect: () => this._networkProvider.collect(),
             });
+
+            this._areaSelector = new AreaSelector();
+            this._captureService = new CaptureService({
+                settings: this._settings,
+                diagnostics: this._diagnostics,
+                areaSelector: this._areaSelector,
+                notify: (title, body) => Main.notify(title, body),
+                onOpenPreferences: () => this.openPreferences(),
+            });
+            this._captureService.registerChromeHider(hidden => this._manager?.setChromeHidden(hidden));
+            this._captureOverlay = new CaptureOverlay(this._captureService);
+            this._floatingCapture = new FloatingCaptureButton({
+                service: this._captureService,
+                settings: this._settings,
+                onActivate: () => this._captureOverlay.open(),
+            });
+            this._captureIndicator = new CaptureIndicator(this._captureService);
+            this._addCaptureIndicator();
+            this._captureShortcuts = new CaptureShortcuts({
+                settings: this._settings,
+                service: this._captureService,
+                overlay: this._captureOverlay,
+                diagnostics: this._diagnostics,
+            });
+            this._captureShortcuts.enable();
         } catch (error) {
             this._diagnostics.error('controller', 'could not initialize extension', error);
             this._settings?.destroy();
@@ -83,6 +123,7 @@ export class DesktopWidgetsController {
             this._systemProvider = null;
             this._networkProvider?.destroy();
             this._networkProvider = null;
+            this._destroyCaptureUi();
             this._host?.destroy();
             this._host = null;
             return;
@@ -136,6 +177,7 @@ export class DesktopWidgetsController {
             showResizeHandles: this._settings.showResizeHandles,
             globalDefaults: this._currentGlobalDefaults(),
             onOpenPreferences: () => this.openPreferences(),
+            services: {capture: this._captureService},
         });
         this._manager.restore({
             instances: instancesData,
@@ -183,7 +225,38 @@ export class DesktopWidgetsController {
                 showUptime: true,
                 showTemperature: this._settings.systemMonitorShowTemperature,
             },
+            capture: {
+                showTitle: true,
+                showFolders: true,
+                showLastCapture: true,
+                compact: false,
+            },
         };
+    }
+
+    _addCaptureIndicator() {
+        const quickSettings = Main.panel.statusArea?.quickSettings;
+        if (!quickSettings || !this._captureIndicator) {
+            this._diagnostics?.warn('capture', 'Quick Settings are unavailable');
+            return;
+        }
+        quickSettings.addExternalIndicator(this._captureIndicator, 1);
+        this._captureIndicator.setShown(this._settings.captureQuickSettings);
+    }
+
+    _destroyCaptureUi() {
+        this._captureShortcuts?.destroy();
+        this._captureShortcuts = null;
+        this._captureOverlay?.destroy();
+        this._captureOverlay = null;
+        this._floatingCapture?.destroy();
+        this._floatingCapture = null;
+        this._captureIndicator?.destroy();
+        this._captureIndicator = null;
+        this._areaSelector?.destroy();
+        this._areaSelector = null;
+        this._captureService?.destroy();
+        this._captureService = null;
     }
 
     _onSettingChanged(key) {
@@ -199,6 +272,8 @@ export class DesktopWidgetsController {
             this._manager.setGlobalDefaults(this._currentGlobalDefaults());
         } else if (key === 'pending-action') {
             this._consumePendingAction();
+        } else if (key === 'capture-quick-settings') {
+            this._captureIndicator?.setShown(this._settings.captureQuickSettings);
         }
     }
 
@@ -424,6 +499,7 @@ export class DesktopWidgetsController {
         this._systemProvider = null;
         this._networkProvider?.destroy();
         this._networkProvider = null;
+        this._destroyCaptureUi();
         this._settings?.destroy();
         this._settings = null;
         this._store?.destroy();
