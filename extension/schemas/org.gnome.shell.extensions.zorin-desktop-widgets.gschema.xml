@@ -17,12 +17,7 @@
       <default>5</default>
       <range min="2" max="60"/>
       <summary>System sample interval</summary>
-      <description>Seconds between shared CPU, memory, network, and temperature samples.</description>
-    </key>
-    <key name="system-monitor-show-network" type="b">
-      <default>true</default>
-      <summary>Show network throughput</summary>
-      <description>Show receive and transmit rates in new system monitor widgets.</description>
+      <description>Seconds between shared CPU, memory, disk, load, uptime, and temperature samples.</description>
     </key>
     <key name="system-monitor-show-temperature" type="b">
       <default>true</default>

@@ -105,38 +105,6 @@ function parseMemory(text) {
     };
 }
 
-function parseRoute(text) {
-    let best = null;
-    for (const line of text.split('\n').slice(1)) {
-        const fields = line.trim().split(/\s+/);
-        if (fields.length < 8)
-            continue;
-        const [iface, destination, , flags, , , metric, mask] = fields;
-        if (destination !== '00000000' || mask !== '00000000')
-            continue;
-        const numericFlags = Number.parseInt(flags, 16);
-        if (!(numericFlags & 0x2))
-            continue;
-        const numericMetric = Number(metric);
-        if (!best || numericMetric < best.metric)
-            best = { iface, metric: numericMetric };
-    }
-    return best?.iface ?? null;
-}
-
-function parseNetDev(text, iface) {
-    for (const line of text.split('\n')) {
-        const match = /^\s*([^:]+):\s*(.*)$/.exec(line);
-        if (!match || match[1].trim() !== iface)
-            continue;
-        const fields = match[2].trim().split(/\s+/).map(Number);
-        if (fields.length < 16 || fields.some(value => !Number.isFinite(value)))
-            return null;
-        return { rxBytes: fields[0], txBytes: fields[8] };
-    }
-    return null;
-}
-
 function discoverSensors() {
     const sensors = [];
     let directory = null;
@@ -192,8 +160,6 @@ export class SystemProvider {
         this._diagnostics = diagnostics;
         this._sensors = discoverSensors();
         this._previousCpu = null;
-        this._previousNetwork = null;
-        this._previousAt = 0;
     }
 
     async collect() {
@@ -202,12 +168,10 @@ export class SystemProvider {
                 .then(parseTemperature)
                 .then(celsius => celsius === null ? null : { ...sensor, celsius })
                 .catch(() => null));
-        const [statText, memText, routeText, netText, loadText, uptimeText,
+        const [statText, memText, loadText, uptimeText,
             sensorValues, filesystem] = await Promise.all([
             readTextAsync('/proc/stat'),
             readTextAsync('/proc/meminfo').catch(() => null),
-            readTextAsync('/proc/net/route').catch(() => null),
-            readTextAsync('/proc/net/dev').catch(() => null),
             readTextAsync('/proc/loadavg').catch(() => null),
             readTextAsync('/proc/uptime').catch(() => null),
             Promise.all(sensorReads),
@@ -220,7 +184,6 @@ export class SystemProvider {
         if (!cpuSample)
             throw new Error('/proc/stat has no CPU totals');
         const memory = memText ? parseMemory(memText) : null;
-        const now = GLib.get_monotonic_time() / 1_000_000;
 
         let cpuPercent = null;
         if (this._previousCpu) {
@@ -231,29 +194,6 @@ export class SystemProvider {
                     100 * (totalDelta - idleDelta) / totalDelta));
         }
         this._previousCpu = cpuSample;
-
-        let network = null;
-        if (routeText && netText) {
-            const iface = parseRoute(routeText);
-            const sample = iface ? parseNetDev(netText, iface) : null;
-            if (sample) {
-                network = {
-                    iface,
-                    rxPerSec: null,
-                    txPerSec: null,
-                };
-                if (this._previousNetwork && this._previousNetwork.iface === iface &&
-                    now > this._previousAt) {
-                    const seconds = now - this._previousAt;
-                    network.rxPerSec = Math.max(0,
-                        (sample.rxBytes - this._previousNetwork.rxBytes) / seconds);
-                    network.txPerSec = Math.max(0,
-                        (sample.txBytes - this._previousNetwork.txBytes) / seconds);
-                }
-                this._previousNetwork = { iface, ...sample };
-                this._previousAt = now;
-            }
-        }
 
         let temperature = null;
         for (const sensor of sensorValues) {
@@ -281,14 +221,12 @@ export class SystemProvider {
                 loadAverage: Number.isFinite(loadAverage) ? loadAverage : null,
             },
             memory,
-            network,
             temperature,
             disk,
             uptimeSeconds,
             available: {
                 cpu: true,
                 memory: Boolean(memory),
-                network: Boolean(network),
                 temperature: Boolean(temperature),
                 disk: Boolean(disk),
                 uptime: uptimeSeconds !== null,
@@ -298,7 +236,6 @@ export class SystemProvider {
 
     destroy() {
         this._previousCpu = null;
-        this._previousNetwork = null;
         this._sensors = [];
     }
 }

@@ -13,6 +13,7 @@ const INSTANCE_PRESET_LABELS = ['Use global', 'Midnight', 'Light', 'Accent', 'Tr
 const TYPE_LABELS = Object.freeze({
     clock: 'Clock',
     system: 'System Monitor',
+    network: 'Network',
 });
 
 const CLOCK_DEFAULTS = Object.freeze({
@@ -24,11 +25,20 @@ const CLOCK_DEFAULTS = Object.freeze({
 const SYSTEM_DEFAULTS = Object.freeze({
     showCpu: true,
     showMemory: true,
-    showNetwork: true,
     showDisk: false,
     showLoad: false,
     showUptime: false,
     showTemperature: true,
+    showTitle: true,
+    compact: false,
+});
+
+const NETWORK_DEFAULTS = Object.freeze({
+    showCurrent: true,
+    showToday: true,
+    showMonth: true,
+    showInterface: true,
+    showTrackingSince: true,
     showTitle: true,
     compact: false,
 });
@@ -64,7 +74,8 @@ function readWidgets() {
         if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.type !== 'string')
             continue;
         const defaults = raw.type === 'clock' ? CLOCK_DEFAULTS :
-            raw.type === 'system' ? SYSTEM_DEFAULTS : {};
+            raw.type === 'system' ? SYSTEM_DEFAULTS :
+            raw.type === 'network' ? NETWORK_DEFAULTS : {};
         const settings = { ...defaults };
         if (isObject(raw.settings)) {
             for (const key of Object.keys(defaults)) {
@@ -139,7 +150,8 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         });
         for (const [type, title, subtitle] of [
             ['clock', 'Clock', 'Time and date'],
-            ['system', 'System Monitor', 'CPU, memory, network, disk, load, uptime, and temperature'],
+            ['system', 'System Monitor', 'CPU, memory, disk, load, uptime, and temperature'],
+            ['network', 'Network', 'Live speed, today and monthly usage, and the active interface'],
         ]) {
             const row = new Adw.ActionRow({ title, subtitle });
             const button = new Gtk.Button({
@@ -225,12 +237,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         });
         monitor.add(intervalRow);
 
-        const networkRow = new Adw.SwitchRow({
-            title: 'Show network throughput by default',
-            subtitle: 'Applied to new system monitor widgets',
-        });
-        this._settings.bind('system-monitor-show-network', networkRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        monitor.add(networkRow);
 
         const temperatureRow = new Adw.SwitchRow({
             title: 'Show temperature by default',
@@ -351,6 +357,8 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             this._addClockRows(expander, widget);
         else if (widget.type === 'system')
             this._addSystemRows(expander, widget);
+        else if (widget.type === 'network')
+            this._addNetworkRows(expander, widget);
 
         this._addDesignRows(expander, widget);
         this._widgetsGroup.add(expander);
@@ -379,11 +387,27 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         for (const [key, title] of [
             ['showCpu', 'Show CPU'],
             ['showMemory', 'Show memory'],
-            ['showNetwork', 'Show network throughput'],
             ['showDisk', 'Show disk usage'],
             ['showLoad', 'Show load average'],
             ['showUptime', 'Show uptime'],
             ['showTemperature', 'Show temperature'],
+            ['showTitle', 'Show title'],
+            ['compact', 'Compact layout'],
+        ]) {
+            this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {
+                widget.settings[key] = value;
+                this._queueWidgetUpdate(widget);
+            });
+        }
+    }
+
+    _addNetworkRows(expander, widget) {
+        for (const [key, title] of [
+            ['showToday', 'Show data used today'],
+            ['showMonth', 'Show data used this month'],
+            ['showCurrent', 'Show current speed'],
+            ['showInterface', 'Show active interface'],
+            ['showTrackingSince', 'Show tracking start date'],
             ['showTitle', 'Show title'],
             ['compact', 'Compact layout'],
         ]) {

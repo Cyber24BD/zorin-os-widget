@@ -1,10 +1,10 @@
 # Zorin Desktop Widgets — Backend Architecture
 
-**Document type:** Backend and host-boundary architecture specification  
-**Architecture direction:** GNOME Shell Extension (GJS) frontend with a modular backend  
-**Primary goals:** User-controlled widgets, extensibility, low resource usage, reliable state persistence, and long-term maintainability  
-**Status:** Design specification — Stage 0 mechanism observed in the real session (clock and system monitor rendered in the window group); drag quality, desktop-icon coexistence, and restart restoration remain under test; Stages 1–3 implemented against the host interface (Stage 3 is partial: CPU, memory, network, and temperature). Per-widget preferences now cover add, remove, duplicate, options, flags, and design overrides.  
-**Validated environment:** Zorin OS 18.2, GNOME Shell 46.0, GJS 1.80.2, Wayland session, single 1920×1080 display  
+**Document type:** Backend and host-boundary architecture specification
+**Architecture direction:** GNOME Shell Extension (GJS) frontend with a modular backend
+**Primary goals:** User-controlled widgets, extensibility, low resource usage, reliable state persistence, and long-term maintainability
+**Status:** Design specification — Stage 0 mechanism observed in the real session (clock and system monitor rendered in the window group); drag quality, desktop-icon coexistence, and restart restoration remain under test; Stages 1–3 implemented against the host interface (Stage 3 is partial: CPU, memory, disk, temperature, and live network throughput plus daily/monthly usage totals). Per-widget preferences now cover add, remove, duplicate, options, flags, and design overrides.
+**Validated environment:** Zorin OS 18.2, GNOME Shell 46.0, GJS 1.80.2, Wayland session, single 1920×1080 display
 **Revision note:** This revision adds verified platform facts, an orthogonal lifecycle and cleanup contract, provider and scheduler contracts, the open desktop host-layer decision, implementation status for Stages 1–3, and real-session observations including the window-group host path and drag-update optimization. It also records the per-widget preferences surface (options, flags, duplicate/remove, preset/radius/opacity) and the one-shot preference action channel. See sections 14–16 and `Docs/stage1-test-notes.md` / `Docs/stage2-test-notes.md`.
 
 ---
@@ -254,7 +254,8 @@ Starting defaults for the validated environment:
 | Category | Default interval | Notes |
 |---|---|---|
 | Clock | Aligned to displayed precision | No polling of other sources |
-| System statistics (CPU, memory, network) | 5 s | One shared poll; 2 s floor |
+| System statistics (CPU, memory) | 5 s | One shared poll; 2 s floor |
+| Network speed and accounting | 5 s | Always sampled while the extension is enabled |
 | Temperature | 15 s | 5 s floor only if the user explicitly asks |
 | Battery | 30 s | Not applicable on the validated desktop build |
 | Disk capacity | 60 s | Asynchronous filesystem query |
@@ -267,10 +268,10 @@ Provides reusable data services to widgets.
 
 Responsibilities:
 
-- Read CPU, memory, swap, disk, network, uptime, battery, and available temperature data.
+- Read CPU, memory, swap, disk, network counters, uptime, battery, and available temperature data.
 - Normalize platform-specific data into consistent backend data models.
 - Cache recent readings and share them with all subscribed instances.
-- Calculate rates such as network throughput from successive readings.
+- Calculate rates such as network throughput from successive readings, and accumulate network totals independently of widget visibility.
 - Track data freshness and report unavailable sensors or permissions clearly.
 - Avoid launching shell commands for data that can be read directly from supported system interfaces.
 - Perform file access asynchronously and keep blocking work off the GNOME Shell main loop.
@@ -281,7 +282,7 @@ Initial provider groups:
 
 - System load: CPU usage, per-core usage, memory, and swap.
 - Storage: filesystem capacity and usage.
-- Network: interface state, receive rate, and transmit rate.
+- Network: interface state, receive/transmit rates, and persisted daily, monthly, and lifetime byte totals.
 - Hardware: temperature and fan readings when exposed by the system.
 - Power: battery state and power information where available.
 - Session: uptime, session details, and user activity state where appropriate.
@@ -292,11 +293,19 @@ Initial provider groups:
 - Select the active network interface from the default route, not from a hard-coded name. The validated machine has a wired interface and an inactive wireless interface.
 - Query disk capacity through asynchronous GIO filesystem-info calls (`filesystem::size`, `filesystem::free`) rather than spawning `df`.
 - Read `/proc` and `/sys` files asynchronously through GIO. Even cheap reads should not run on the Shell main loop synchronously.
-- Compute rates (network, CPU deltas) from two samples using a monotonic clock. Handle counter resets, interface changes, and suspend/resume by discarding the baseline.
+- Compute rates (network, CPU deltas) from two samples and discard the baseline after counter resets, interface changes, long gaps, or a reboot.
 - Report every reading with a unit, a timestamp, and a capability status. Consumers must be able to tell "zero" from "not available".
 - Do not spawn shell commands for data that the provider can read directly.
 
 The absence of a sensor or data source must be treated as a normal capability limitation, not as a fatal error.
+
+#### 4.7.1 Network usage accounting
+
+The Network widget is backed by a dedicated provider, separate from the system-monitor sample. Every five seconds it reads `/proc/net/route`, resolves the active default-route interface, reads that interface's counters from `/proc/net/dev`, and reads `/sys/class/net/<iface>/operstate`. The byte delta between consecutive samples drives the live rate and is added to the current local-calendar day, month, and lifetime totals.
+
+Accounting must not depend on a Network widget being visible. The controller keeps a permanent no-op scheduler subscription so the provider runs whenever the extension is enabled; this avoids gaps caused by hiding or removing the widget. Totals are buffered in memory and flushed to `network-usage.json` at most every 30 seconds and on extension disable. The state is versioned, validated on load, written with an atomic replace, and limited to 90 daily buckets and 24 monthly buckets plus lifetime totals.
+
+The provider skips attribution when more than five minutes have passed between samples, when `/proc/sys/kernel/random/boot_id` changes, when counters move backwards, or when the default route switches interfaces. A skipped attribution still refreshes the live-rate baseline so later rates recover without adding the unobserved interval. Because this is an in-process extension responsibility, usage is not counted while the extension is disabled or the user is logged out; there is no background service in this phase.
 
 ### 4.8 Data and Persistence Manager
 
@@ -554,7 +563,7 @@ Do not accept Option A or start desktop-specific interaction work until the gate
 - Lock, resize, hide, show, and z-order state.
 - Global themes and per-instance style selection.
 
-**Implementation note:** Appearance presets (`midnight`, `light`, `accent`, `transparent`) and per-instance overrides are implemented, along with the global resize-handle setting and monitor-change reflow. Drag/resize, lock, hide, show, and z-order state were implemented in Stage 1. Preferences list every persisted instance and expose clock options (12/24-hour, seconds, date), system-monitor options (CPU, memory, network, disk, load, uptime, temperature, title, compact), per-instance flags (visible, locked, paused), design overrides (preset, radius, opacity), duplicate, and confirmed remove. Mutations use the one-shot `pending-action` channel. A right-click desktop menu now exposes Preferences, lock/unlock, hide, duplicate, and a two-step confirmed remove; it remains available while the widget is locked, while left-button dragging and resizing remain blocked. Multi-monitor reflow is wired through the host callback but still needs a test double or a real multi-monitor session.
+**Implementation note:** Appearance presets (`midnight`, `light`, `accent`, `transparent`) and per-instance overrides are implemented, along with the global resize-handle setting and monitor-change reflow. Drag/resize, lock, hide, show, and z-order state were implemented in Stage 1. Preferences list every persisted instance and expose clock options (12/24-hour, seconds, date), system-monitor options (CPU, memory, disk, load, uptime, temperature, title, compact), network-widget options (today, month, current speed, interface, tracking date, title, compact), per-instance flags (visible, locked, paused), design overrides (preset, radius, opacity), duplicate, and confirmed remove. Mutations use the one-shot `pending-action` channel. A right-click desktop menu now exposes Preferences, lock/unlock, hide, duplicate, and a two-step confirmed remove; it remains available while the widget is locked, while left-button dragging and resizing remain blocked. Multi-monitor reflow is wired through the host callback but still needs a test double or a real multi-monitor session.
 
 ### Stage 3 — Shared data services
 
@@ -562,7 +571,7 @@ Do not accept Option A or start desktop-specific interaction work until the gate
 - CPU, memory, network, disk, battery, and available temperature providers.
 - Shared caching and refresh policies.
 
-**Implementation note:** A single scheduler deduplicates subscriptions and stops polling when the last subscriber leaves. The Linux system provider reads `/proc/stat`, `/proc/meminfo`, `/proc/net/route`, `/proc/net/dev`, `/proc/loadavg`, `/proc/uptime`, and hwmon temperature inputs asynchronously; disk capacity/usage is queried through asynchronous GIO filesystem info and cached for 60 seconds. The system-monitor widget renders CPU, memory, network, disk, load, uptime, and temperature. The three new rows are off by default for previously persisted widgets and on by default for newly created ones, so upgrades do not clip existing layouts. Battery is not implemented; this host has no battery.
+**Implementation note:** A single scheduler deduplicates subscriptions and stops polling when the last subscriber leaves. The Linux system provider reads `/proc/stat`, `/proc/meminfo`, `/proc/loadavg`, `/proc/uptime`, and hwmon temperature inputs asynchronously; disk capacity/usage is queried through asynchronous GIO filesystem info and cached for 60 seconds. The system-monitor widget renders CPU, memory, disk, load, uptime, and temperature. The network provider independently samples the default-route interface every five seconds, exposes live rates, and accumulates daily/monthly totals; the controller keeps it alive while the extension is enabled. Version 7 removes the network row from System Monitor; the standalone Network widget is the only network surface. Battery is not implemented; this host has no battery.
 
 ### Stage 4 — Productivity data and actions
 

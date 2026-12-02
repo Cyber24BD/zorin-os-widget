@@ -9,8 +9,10 @@ import { InstanceManager } from './instanceManager.js';
 import { ExtensionSettings } from './settings.js';
 import { Scheduler } from './scheduler.js';
 import { SystemProvider } from '../providers/system.js';
+import { NetworkUsageProvider } from '../providers/networkUsage.js';
 import { clockWidgetDefinition } from '../widgets/clockWidget.js';
 import { systemMonitorWidgetDefinition } from '../widgets/systemMonitorWidget.js';
+import { networkWidgetDefinition } from '../widgets/networkWidget.js';
 import { defaultFlags } from './lifecycle.js';
 
 const DOCUMENTS = Object.freeze({
@@ -34,6 +36,8 @@ export class DesktopWidgetsController {
         this._settings = null;
         this._scheduler = null;
         this._systemProvider = null;
+        this._networkProvider = null;
+        this._networkKeepAlive = null;
         this._settingsUnsubscribe = null;
         this._saveTimer = 0;
         this._snapshotTimer = 0;
@@ -47,6 +51,7 @@ export class DesktopWidgetsController {
             this._registry = new WidgetRegistry({ diagnostics: this._diagnostics });
             this._registry.register(clockWidgetDefinition);
             this._registry.register(systemMonitorWidgetDefinition);
+            this._registry.register(networkWidgetDefinition);
             this._settings = new ExtensionSettings({
                 extension: this._extension,
                 diagnostics: this._diagnostics,
@@ -58,6 +63,14 @@ export class DesktopWidgetsController {
                 collect: () => this._systemProvider.collect(),
             });
             this._store = new StateStore({ diagnostics: this._diagnostics });
+            this._networkProvider = new NetworkUsageProvider({
+                store: this._store,
+                diagnostics: this._diagnostics,
+            });
+            this._scheduler.registerProvider('network-usage', {
+                intervalMs: 5000,
+                collect: () => this._networkProvider.collect(),
+            });
         } catch (error) {
             this._diagnostics.error('controller', 'could not initialize extension', error);
             this._settings?.destroy();
@@ -66,6 +79,8 @@ export class DesktopWidgetsController {
             this._scheduler = null;
             this._systemProvider?.destroy();
             this._systemProvider = null;
+            this._networkProvider?.destroy();
+            this._networkProvider = null;
             this._host?.destroy();
             this._host = null;
             return;
@@ -94,6 +109,7 @@ export class DesktopWidgetsController {
                 version: 1,
                 validate: data => validateAppearance(data, this._diagnostics),
             }),
+            this._networkProvider.load(),
         ]);
         if (this._destroyed)
             return;
@@ -125,6 +141,7 @@ export class DesktopWidgetsController {
             appearance: appearanceDoc.data,
         });
         this._host.connectMonitorsChanged(() => this._manager?.reflow());
+        this._networkKeepAlive = this._scheduler.subscribe('network-usage', () => {});
         this._settingsUnsubscribe = this._settings.connect(key => this._onSettingChanged(key));
         this._consumePendingAction();
 
@@ -159,7 +176,6 @@ export class DesktopWidgetsController {
     _currentGlobalDefaults() {
         return {
             system: {
-                showNetwork: this._settings.systemMonitorShowNetwork,
                 showDisk: true,
                 showLoad: true,
                 showUptime: true,
@@ -177,8 +193,7 @@ export class DesktopWidgetsController {
             this._manager.setShowResizeHandles(this._settings.showResizeHandles);
         } else if (key === 'system-monitor-interval') {
             this._scheduler?.setInterval('system', this._settings.systemMonitorInterval * 1000);
-        } else if (key === 'system-monitor-show-network' ||
-                   key === 'system-monitor-show-temperature') {
+        } else if (key === 'system-monitor-show-temperature') {
             this._manager.setGlobalDefaults(this._currentGlobalDefaults());
         } else if (key === 'pending-action') {
             this._consumePendingAction();
@@ -399,10 +414,14 @@ export class DesktopWidgetsController {
             this._manager.destroy();
             this._manager = null;
         }
+        this._networkKeepAlive?.();
+        this._networkKeepAlive = null;
         this._scheduler?.destroy();
         this._scheduler = null;
         this._systemProvider?.destroy();
         this._systemProvider = null;
+        this._networkProvider?.destroy();
+        this._networkProvider = null;
         this._settings?.destroy();
         this._settings = null;
         this._store?.destroy();

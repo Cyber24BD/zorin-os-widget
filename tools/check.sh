@@ -10,6 +10,9 @@ glib-compile-schemas --strict --dry-run "${root}/extension/schemas"
 printf 'Checking JavaScript syntax...\n'
 gjs -m "${root}/tools/check-syntax.mjs" "${root}/extension"
 
+printf 'Running provider tests...\n'
+gjs -m "${root}/tests/networkUsage.test.js"
+
 if [[ -f "${zip}" ]]; then
     printf 'Checking packaged payload...\n'
     packaged=0

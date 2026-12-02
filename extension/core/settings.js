@@ -5,7 +5,6 @@ export { APPEARANCE_PRESETS };
 const DEFAULT_VALUES = Object.freeze({
     appearancePreset: 'midnight',
     systemMonitorInterval: 5,
-    systemMonitorShowNetwork: true,
     systemMonitorShowTemperature: true,
     showResizeHandles: true,
     pendingAction: '',
@@ -14,7 +13,6 @@ const DEFAULT_VALUES = Object.freeze({
 const SCHEMA_KEYS = Object.freeze({
     appearancePreset: 'appearance-preset',
     systemMonitorInterval: 'system-monitor-interval',
-    systemMonitorShowNetwork: 'system-monitor-show-network',
     systemMonitorShowTemperature: 'system-monitor-show-temperature',
     showResizeHandles: 'show-resize-handles',
     pendingAction: 'pending-action',
@@ -61,10 +59,6 @@ export class ExtensionSettings {
         return clampInterval(this._readInt('systemMonitorInterval'));
     }
 
-    get systemMonitorShowNetwork() {
-        return this._readBoolean('systemMonitorShowNetwork');
-    }
-
     get systemMonitorShowTemperature() {
         return this._readBoolean('systemMonitorShowTemperature');
     }
@@ -82,8 +76,7 @@ export class ExtensionSettings {
             available: this.available,
             appearancePreset: this.appearancePreset,
             systemMonitorInterval: this.systemMonitorInterval,
-            systemMonitorShowNetwork: this.systemMonitorShowNetwork,
-            systemMonitorShowTemperature: this.systemMonitorShowTemperature,
+                systemMonitorShowTemperature: this.systemMonitorShowTemperature,
             showResizeHandles: this.showResizeHandles,
         };
     }
@@ -105,8 +98,7 @@ export class ExtensionSettings {
                 this._settings.set_string(SCHEMA_KEYS[key], value);
             } else if (key === 'systemMonitorInterval') {
                 this._settings.set_int(SCHEMA_KEYS[key], clampInterval(value));
-            } else if (key === 'systemMonitorShowNetwork' ||
-                       key === 'systemMonitorShowTemperature' ||
+            } else if (key === 'systemMonitorShowTemperature' ||
                        key === 'showResizeHandles') {
                 this._settings.set_boolean(SCHEMA_KEYS[key], Boolean(value));
             } else if (key === 'pendingAction') {

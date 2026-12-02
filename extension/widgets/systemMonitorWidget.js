@@ -4,7 +4,6 @@ import St from 'gi://St';
 const DEFAULT_SETTINGS = Object.freeze({
     showCpu: true,
     showMemory: true,
-    showNetwork: true,
     showDisk: false,
     showLoad: false,
     showUptime: false,
@@ -22,19 +21,6 @@ function validateSettings(raw) {
         }
     }
     return settings;
-}
-
-function formatRate(bytesPerSecond) {
-    if (!Number.isFinite(bytesPerSecond))
-        return '—';
-    const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
-    let value = bytesPerSecond;
-    let index = 0;
-    while (value >= 1024 && index < units.length - 1) {
-        value /= 1024;
-        index++;
-    }
-    return (index === 0 ? Math.round(value) : value.toFixed(1)) + ' ' + units[index];
 }
 
 function formatGiB(bytes) {
@@ -82,7 +68,6 @@ class SystemMonitorView {
         this._rows = {
             cpu: this._addRow('CPU'),
             memory: this._addRow('Memory'),
-            network: this._addRow('Network'),
             disk: this._addRow('Disk'),
             load: this._addRow('Load 1m'),
             uptime: this._addRow('Uptime'),
@@ -175,7 +160,6 @@ class SystemMonitorView {
         this._title.visible = this._settings.showTitle;
         this._rows.cpu.row.visible = this._settings.showCpu;
         this._rows.memory.row.visible = this._settings.showMemory;
-        this._rows.network.row.visible = this._settings.showNetwork;
         this._rows.disk.row.visible = this._settings.showDisk;
         this._rows.load.row.visible = this._settings.showLoad;
         this._rows.uptime.row.visible = this._settings.showUptime;
@@ -191,7 +175,6 @@ class SystemMonitorView {
             return;
         this._rows.cpu.value.text = '—';
         this._rows.memory.value.text = '—';
-        this._rows.network.value.text = '—';
         this._rows.disk.value.text = '—';
         this._rows.load.value.text = '—';
         this._rows.uptime.value.text = '—';
@@ -209,17 +192,6 @@ class SystemMonitorView {
                 formatGiB(data.memory.usedBytes) + ' / ' + formatGiB(data.memory.totalBytes);
         } else {
             this._rows.memory.value.text = '—';
-        }
-
-        if (this._settings.showNetwork) {
-            if (data.network) {
-                const rx = data.network.rxPerSec;
-                const tx = data.network.txPerSec;
-                this._rows.network.value.text =
-                    '↓ ' + formatRate(rx) + '  ↑ ' + formatRate(tx);
-            } else {
-                this._rows.network.value.text = '—';
-            }
         }
 
         if (this._settings.showDisk) {
@@ -254,9 +226,9 @@ export const systemMonitorWidgetDefinition = {
     version: 1,
     apiVersion: 1,
     category: 'system',
-    description: 'Shared CPU, memory, network, disk, load, uptime, and temperature monitor.',
-    defaultSize: { width: 280, height: 224 },
-    minSize: { width: 230, height: 160 },
+    description: 'Shared CPU, memory, disk, load, uptime, and temperature monitor.',
+    defaultSize: { width: 280, height: 196 },
+    minSize: { width: 230, height: 150 },
     maxSize: { width: 560, height: 360 },
     defaultSettings: DEFAULT_SETTINGS,
     validateSettings,
