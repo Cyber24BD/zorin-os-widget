@@ -103,6 +103,13 @@ dbus-run-session -- gnome-shell --nested --wayland --no-x11 --wayland-display="$
 - The v6 package was loaded in a fresh isolated nested Shell. It registered both widget types, restored/seeded the clock, and persisted its documents; it stayed alive for six seconds with no extension JS errors.
 - Result: **PASS**.
 
+### Release checks
+
+- `tools/check.sh` validates the GSettings schema, parses all 21 extension modules as ES modules, and compares 23 packaged entries with the source tree. Result: **PASS**.
+- `tools/install.sh` was exercised in an isolated `XDG_DATA_HOME`: first and repeated installs created the correct symlink, and a non-symlink target was refused without modification.
+- The syntax checker was also tested against a deliberately malformed module and returned a non-zero exit.
+- A GitHub Actions workflow runs the same checks on pushes and pull requests.
+
 ### Preference action path
 
 - An isolated nested Shell loaded the controller through a temporary extension with private D-Bus, data/config directories, and the keyfile settings backend. The controller seeded a clock, then consumed JSON actions through the same `pending-action` consumer used by the real preferences window.

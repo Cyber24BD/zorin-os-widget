@@ -703,6 +703,7 @@ Only the host layer and the compatibility module may use private Shell internals
 - On Wayland, new extension code does not hot-reload. Enable and verify a new version in a nested Shell; use the real session for final activation and performance measurement.
 - Run nested development with an isolated settings backend and temporary data paths so development messages and settings do not pollute the user's session. Verify that the nested session's Shell version and extension list match the target.
 - Use the Shell journal for diagnostics (`journalctl -f -o cat /usr/bin/gnome-shell`) and treat any new error as a failure, not as acceptable noise.
+- Run `./tools/check.sh` before committing: it validates the schema, parses all extension modules, and verifies that the committed package matches the source. CI runs the same checks.
 - Before starting a nested Shell or any other heavy test, leave at least 1.2 GiB of `MemAvailable` for the system and the active desktop; run one nested session at a time and confirm that the test processes have exited afterward. A memory-pressure shortcut that sacrifices the live session is a failed test, not a test result.
 - Nested sessions validate layout, input, and lifecycle, but not login restoration, lock screen, power events, or true resource cost. Test those in the real session after logout.
 - Multi-monitor logic should be exercised with a nested virtual monitor or a test double; it cannot be validated on the current single-monitor desktop.

@@ -46,11 +46,10 @@ Log out and back in after installing or updating the extension so GNOME Shell lo
 ```sh
 git clone https://github.com/Cyber24BD/zorin-os-widget.git
 cd zorin-os-widget
-glib-compile-schemas extension/schemas
-mkdir -p "$HOME/.local/share/gnome-shell/extensions"
-ln -sfn "$PWD/extension" "$HOME/.local/share/gnome-shell/extensions/zorin-desktop-widgets@abid.local"
-gnome-extensions enable zorin-desktop-widgets@abid.local
+./tools/install.sh
 ```
+
+The installer compiles the schema and creates a development symlink. It refuses to overwrite an existing non-symlink installation.
 
 Then log out and back in. A symlinked development install picks up edited files after the next login; disabling and re-enabling is not enough because GNOME Shell caches ES modules.
 
@@ -76,6 +75,16 @@ The packaging script compiles the GSettings schema, packages the extension modul
 ./tools/pack.sh
 ```
 
+## Checks
+
+Run the local validation before committing:
+
+```sh
+./tools/check.sh
+```
+
+It validates the GSettings schema, parses every extension module as an ES module, and verifies that the committed package still matches the source tree. The same script runs in GitHub Actions on every push to `main`.
+
 ## Project layout
 
 ```text
@@ -90,6 +99,8 @@ extension/
   schemas/            GSettings schema
   stylesheet.css      Shell/St styles
 tools/pack.sh         Builds the installable ZIP
+tools/check.sh        Schema, syntax, and package consistency checks
+tools/install.sh      Development symlink installer
 dist/                 Packaged extension
 Docs/                 Architecture and test notes
 ```
