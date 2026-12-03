@@ -562,7 +562,7 @@ export class ClipboardPopup {
             icon_name: 'edit-paste-symbolic',
             icon_size: 14,
             style_class: 'zorin-widgets-clipboard-row-icon',
-            y_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.START,
         }));
 
         const textBox = new St.BoxLayout({
@@ -594,7 +594,7 @@ export class ClipboardPopup {
         });
         const editBtn = new St.Button({
             style_class: 'zorin-widgets-clipboard-row-action icon-button',
-            child: new St.Icon({ icon_name: 'document-edit-symbolic', icon_size: 14 }),
+            child: new St.Icon({ icon_name: 'document-edit-symbolic', icon_size: 12 }),
             can_focus: false,
         });
         editBtn.connect('clicked', () => {
@@ -607,7 +607,7 @@ export class ClipboardPopup {
         });
         const delBtn = new St.Button({
             style_class: 'zorin-widgets-clipboard-row-action icon-button',
-            child: new St.Icon({ icon_name: 'user-trash-symbolic', icon_size: 14 }),
+            child: new St.Icon({ icon_name: 'user-trash-symbolic', icon_size: 12 }),
             can_focus: false,
         });
         delBtn.connect('clicked', () => {
