@@ -302,20 +302,20 @@
 
 /* Clipboard history */
 .zorin-widgets-clipboard-overlay {
-    background-color: rgba(0, 0, 0, 0.42);
+    background-color: rgba(0, 0, 0, 0.46);
 }
 
 .zorin-widgets-clipboard-card {
-    padding: 14px 16px 10px;
-    spacing: 8px;
-    border-radius: 16px;
-    background-color: rgba(22, 24, 32, 0.98);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+    padding: 18px 20px 14px;
+    spacing: 10px;
+    border-radius: 18px;
+    background-color: rgba(24, 26, 35, 0.985);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.48);
 }
 
 .zorin-widgets-clipboard-header {
-    spacing: 6px;
+    spacing: 9px;
 }
 
 .zorin-widgets-clipboard-icon {
@@ -323,50 +323,51 @@
 }
 
 .zorin-widgets-clipboard-title {
-    font-size: 21px;
+    font-size: 22px;
     font-weight: 600;
-    letter-spacing: 0.1px;
     color: #ffffff;
 }
 
 .zorin-widgets-clipboard-count {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.45);
-    padding-right: 2px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.52);
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.07);
 }
 
 .zorin-widgets-clipboard-close {
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    color: rgba(255, 255, 255, 0.60);
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    color: rgba(255, 255, 255, 0.62);
 }
 
 .zorin-widgets-clipboard-close:hover {
-    background-color: rgba(255, 255, 255, 0.10);
+    background-color: rgba(255, 255, 255, 0.11);
     color: #ffffff;
 }
 
 .zorin-widgets-clipboard-search {
-    height: 36px;
+    height: 40px;
     padding: 0 12px;
-    border-radius: 9px;
-    background-color: rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.065);
     border: 1px solid rgba(255, 255, 255, 0.10);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 14px;
     caret-color: #9dc7ff;
 }
 
 .zorin-widgets-clipboard-search:focus {
-    border-color: rgba(157, 199, 255, 0.62);
+    border-color: rgba(157, 199, 255, 0.65);
     background-color: rgba(255, 255, 255, 0.09);
 }
 
 .zorin-widgets-clipboard-notice {
     font-size: 12px;
     color: #ffd18c;
-    padding: 5px 8px;
+    padding: 6px 10px;
     border-radius: 8px;
     background-color: rgba(255, 190, 92, 0.10);
 }
@@ -376,14 +377,14 @@
 }
 
 .zorin-widgets-clipboard-list {
-    spacing: 2px;
+    spacing: 3px;
     padding-right: 2px;
 }
 
 .zorin-widgets-clipboard-row {
-    padding: 7px 8px 7px 10px;
-    border-radius: 9px;
-    background-color: rgba(255, 255, 255, 0.03);
+    padding: 9px 8px 9px 12px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.035);
     border: 1px solid transparent;
 }
 
@@ -392,51 +393,51 @@
 }
 
 .zorin-widgets-clipboard-row-selected {
-    background-color: rgba(120, 176, 255, 0.18);
-    border-color: rgba(120, 176, 255, 0.46);
+    background-color: rgba(120, 176, 255, 0.17);
+    border-color: rgba(120, 176, 255, 0.45);
 }
 
 .zorin-widgets-clipboard-row-content {
-    spacing: 8px;
+    spacing: 10px;
 }
 
 .zorin-widgets-clipboard-row-icon {
-    color: rgba(255, 255, 255, 0.34);
+    color: rgba(255, 255, 255, 0.38);
     margin-top: 1px;
 }
 
 .zorin-widgets-clipboard-row-text {
-    spacing: 1px;
+    spacing: 2px;
 }
 
 .zorin-widgets-clipboard-row-preview {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.94);
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.95);
 }
 
 .zorin-widgets-clipboard-row-meta {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(255, 255, 255, 0.44);
 }
 
 .zorin-widgets-clipboard-empty {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.42);
-    padding: 28px 12px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.44);
+    padding: 30px 12px;
     text-align: center;
 }
 
 .zorin-widgets-clipboard-footer {
     spacing: 4px;
-    padding-top: 2px;
+    padding-top: 3px;
 }
 
 .zorin-widgets-clipboard-footer-button {
-    min-height: 26px;
-    padding: 0 8px;
-    border-radius: 7px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.64);
+    min-height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.68);
     background-color: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.07);
 }
@@ -446,15 +447,27 @@
     color: #ffffff;
 }
 
+.zorin-widgets-clipboard-footer-content {
+    spacing: 5px;
+}
+
+.zorin-widgets-clipboard-footer-icon {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.zorin-widgets-clipboard-footer-label {
+    font-size: 12px;
+}
+
 .zorin-widgets-clipboard-hint {
     font-size: 11px;
     color: rgba(255, 255, 255, 0.34);
     text-align: center;
-    padding-top: 1px;
+    padding-top: 2px;
 }
 
 .zorin-widgets-clipboard-row-actions {
-    spacing: 0;
+    spacing: 1px;
     opacity: 0;
 }
 
@@ -464,23 +477,23 @@
 }
 
 .zorin-widgets-clipboard-row-action {
-    width: 22px;
-    height: 22px;
-    border-radius: 5px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
     padding: 0;
     margin: 0;
-    color: rgba(255, 255, 255, 0.44);
+    color: rgba(255, 255, 255, 0.46);
 }
 
 .zorin-widgets-clipboard-row-action:hover {
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 255, 255, 0.13);
     color: #ffffff;
 }
 
 .zorin-widgets-clipboard-edit-box {
-    spacing: 6px;
-    padding: 8px;
-    border-radius: 10px;
+    spacing: 7px;
+    padding: 10px;
+    border-radius: 11px;
     background-color: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(120, 176, 255, 0.35);
 }
@@ -488,17 +501,17 @@
 .zorin-widgets-clipboard-edit-label {
     font-size: 12px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.74);
+    color: rgba(255, 255, 255, 0.76);
 }
 
 .zorin-widgets-clipboard-edit-entry {
-    min-height: 52px;
-    padding: 8px 10px;
-    border-radius: 8px;
+    min-height: 58px;
+    padding: 9px 11px;
+    border-radius: 9px;
     background-color: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.10);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 14px;
     caret-color: #9dc7ff;
 }
 
@@ -510,4 +523,3 @@
 .zorin-widgets-clipboard-edit-actions {
     spacing: 6px;
 }
-

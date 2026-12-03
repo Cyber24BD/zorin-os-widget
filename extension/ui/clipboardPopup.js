@@ -24,6 +24,13 @@ function terminalClass(wmClass) {
         .test(wmClass);
 }
 
+function entryIcon(text) {
+    const trimmed = text.trim();
+    if (/^(https?:\/\/|www\.)\S+$/i.test(trimmed))
+        return 'web-browser-symbolic';
+    return 'edit-paste-symbolic';
+}
+
 export class ClipboardPopup {
     constructor({ service, settings, diagnostics = null, onOpenPreferences = null }) {
         this._service = service;
@@ -38,6 +45,8 @@ export class ClipboardPopup {
         this._countLabel = null;
         this._noticeLabel = null;
         this._pauseButton = null;
+        this._pauseLabel = null;
+        this._pauseIcon = null;
         this._clearButton = null;
         this._hintLabel = null;
         this._rowActors = [];
@@ -240,34 +249,25 @@ export class ClipboardPopup {
             x_expand: true,
             style_class: 'zorin-widgets-clipboard-footer',
         });
-        this._pauseButton = new St.Button({
-            label: 'Pause',
-            style_class: 'zorin-widgets-clipboard-footer-button',
-            can_focus: false,
-        });
-        this._pauseButton.connect('clicked', () => {
+        const pause = this._footerButton('media-playback-pause-symbolic', 'Pause', () => {
             this._settings.set('clipboardPaused', !this._settings.clipboardPaused);
         });
+        this._pauseButton = pause.button;
+        this._pauseLabel = pause.label;
+        this._pauseIcon = pause.icon;
         footer.add_child(this._pauseButton);
 
-        this._clearButton = new St.Button({
-            label: 'Clear',
-            style_class: 'zorin-widgets-clipboard-footer-button',
-            can_focus: false,
+        const clear = this._footerButton('edit-clear-all-symbolic', 'Clear', () => {
+            this._service.clear();
         });
-        this._clearButton.connect('clicked', () => this._service.clear());
+        this._clearButton = clear.button;
         footer.add_child(this._clearButton);
 
-        const settingsButton = new St.Button({
-            label: 'Settings',
-            style_class: 'zorin-widgets-clipboard-footer-button',
-            can_focus: false,
-        });
-        settingsButton.connect('clicked', () => {
+        const settings = this._footerButton('emblem-system-symbolic', 'Settings', () => {
             this.close();
             this._onOpenPreferences?.();
         });
-        footer.add_child(settingsButton);
+        footer.add_child(settings.button);
         this._card.add_child(footer);
 
         this._hintLabel = new St.Label({
@@ -325,6 +325,8 @@ export class ClipboardPopup {
         this._countLabel = null;
         this._noticeLabel = null;
         this._pauseButton = null;
+        this._pauseLabel = null;
+        this._pauseIcon = null;
         this._clearButton = null;
         this._hintLabel = null;
         this._rowActors = [];
@@ -341,6 +343,33 @@ export class ClipboardPopup {
             return;
         this._destroyed = true;
         this.close();
+    }
+
+    _footerButton(iconName, label, onClick) {
+        const button = new St.Button({
+            style_class: 'zorin-widgets-clipboard-footer-button',
+            can_focus: false,
+        });
+        const content = new St.BoxLayout({
+            style_class: 'zorin-widgets-clipboard-footer-content',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const icon = new St.Icon({
+            icon_name: iconName,
+            icon_size: 13,
+            style_class: 'zorin-widgets-clipboard-footer-icon',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const labelActor = new St.Label({
+            text: label,
+            style_class: 'zorin-widgets-clipboard-footer-label',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        content.add_child(icon);
+        content.add_child(labelActor);
+        button.set_child(content);
+        button.connect('clicked', onClick);
+        return { button, icon, label: labelActor };
     }
 
     _onKeyPress(event) {
@@ -538,7 +567,12 @@ export class ClipboardPopup {
             : entries.length + (entries.length === 1 ? ' item' : ' items');
         this._noticeLabel.text = 'History is paused';
         this._noticeLabel.visible = this._settings.clipboardPaused;
-        this._pauseButton.label = this._settings.clipboardPaused ? 'Resume' : 'Pause';
+        if (this._pauseLabel) {
+            this._pauseLabel.text = this._settings.clipboardPaused ? 'Resume' : 'Pause';
+            this._pauseIcon.icon_name = this._settings.clipboardPaused
+                ? 'media-playback-start-symbolic'
+                : 'media-playback-pause-symbolic';
+        }
         this._clearButton.reactive = entries.length > 0;
         this._clearButton.opacity = entries.length > 0 ? 255 : 120;
         this._hintLabel.text = this._settings.clipboardPasteOnSelect
@@ -559,10 +593,10 @@ export class ClipboardPopup {
             style_class: 'zorin-widgets-clipboard-row-content',
         });
         content.add_child(new St.Icon({
-            icon_name: 'edit-paste-symbolic',
-            icon_size: 14,
+            icon_name: entryIcon(entry.text),
+            icon_size: 16,
             style_class: 'zorin-widgets-clipboard-row-icon',
-            y_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
         }));
 
         const textBox = new St.BoxLayout({
@@ -594,7 +628,7 @@ export class ClipboardPopup {
         });
         const editBtn = new St.Button({
             style_class: 'zorin-widgets-clipboard-row-action icon-button',
-            child: new St.Icon({ icon_name: 'document-edit-symbolic', icon_size: 12 }),
+            child: new St.Icon({ icon_name: 'document-edit-symbolic', icon_size: 13 }),
             can_focus: false,
         });
         editBtn.connect('clicked', () => {
@@ -607,7 +641,7 @@ export class ClipboardPopup {
         });
         const delBtn = new St.Button({
             style_class: 'zorin-widgets-clipboard-row-action icon-button',
-            child: new St.Icon({ icon_name: 'user-trash-symbolic', icon_size: 12 }),
+            child: new St.Icon({ icon_name: 'user-trash-symbolic', icon_size: 13 }),
             can_focus: false,
         });
         delBtn.connect('clicked', () => {
