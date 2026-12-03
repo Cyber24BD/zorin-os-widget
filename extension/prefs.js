@@ -5,8 +5,7 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import { INSTANCE_PRESETS, normalizeAppearanceRecord } from './core/appearance.js';
-import { listAudioSources } from './providers/audioSources.js';
-import { defaultRecordingFolder, defaultScreenshotFolder } from './providers/captureUtils.js';
+import { defaultScreenshotFolder } from './providers/captureUtils.js';
 
 const PRESET_LABELS = ['Midnight', 'Light', 'Accent', 'Transparent'];
 const PRESETS = ['midnight', 'light', 'accent', 'transparent'];
@@ -176,7 +175,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['system', 'System Monitor', 'CPU, memory, disk, load, uptime, and temperature'],
             ['network', 'Network', 'Live speed, today and monthly usage, and the active interface'],
             ['power', 'Power', 'One-click lock, logout, suspend, restart, and power off'],
-            ['capture', 'Capture', 'Screenshots and screen recordings with optional audio'],
+        ['capture', 'Capture', 'Screenshots with a delay, cursor, and clipboard option'],
         ]) {
             const row = new Adw.ActionRow({ title, subtitle });
             const button = new Gtk.Button({
@@ -456,7 +455,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
 
         const saving = new Adw.PreferencesGroup({
             title: 'Saving',
-            description: 'Choose where screenshots and recordings are stored. Defaults are created on first use.',
+        description: 'Choose where screenshots are stored. Defaults are created on first use.',
         });
         this._addFolderRow(saving, {
             title: 'Screenshots folder',
@@ -464,16 +463,8 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             key: 'capture-screenshot-folder',
             fallback: defaultScreenshotFolder(),
         });
-        this._addFolderRow(saving, {
-            title: 'Recordings folder',
-            subtitle: 'WebM files with optional Opus audio',
-            key: 'capture-recording-folder',
-            fallback: defaultRecordingFolder(),
-        });
         this._addEntryRow(saving, 'Screenshot name prefix', 'Appears before the date and time',
             'capture-screenshot-prefix');
-        this._addEntryRow(saving, 'Recording name prefix', 'Appears before the date and time',
-            'capture-recording-prefix');
 
         this._addSpinRow(saving, 'Screenshot delay', 'Seconds to wait before taking the picture',
             'capture-screenshot-delay', 0, 10, 1,
@@ -484,62 +475,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             'capture-screenshot-cursor');
         page.add(saving);
 
-        const recording = new Adw.PreferencesGroup({
-            title: 'Recording',
-            description: 'Native GNOME screen recording, with optional audio mixed in after you stop.',
-        });
-        this._addSpinRow(recording, 'Frame rate', 'Frames per second; higher values use more CPU',
-            'capture-recording-fps', 15, 60, 1,
-            this._settings.get_int('capture-recording-fps'));
-        this._addSpinRow(recording, 'Countdown', 'Seconds before recording starts',
-            'capture-recording-countdown', 0, 10, 1,
-            this._settings.get_int('capture-recording-countdown'));
-        this._addSpinRow(recording, 'Maximum duration', 'Seconds; 0 means record until stopped',
-            'capture-recording-max-duration', 0, 7200, 30,
-            this._settings.get_int('capture-recording-max-duration'));
-        this._addSwitchRow(recording, 'Show cursor in recordings', 'Uses the native GNOME setting',
-            'capture-recording-cursor');
-        page.add(recording);
-
-        const audio = new Adw.PreferencesGroup({
-            title: 'Audio',
-            description: 'Audio is recorded through PipeWire alongside the native video and muxed when you stop. Select Automatic unless you need a specific device.',
-        });
-        const audioModes = ['none', 'microphone', 'system', 'both'];
-        const audioLabels = ['No audio', 'Microphone', 'System audio', 'Microphone + system'];
-        this._addComboRow(audio, 'Audio source', 'Default is off for privacy',
-            audioLabels, Math.max(0, audioModes.indexOf(this._settings.get_string('capture-audio-mode'))),
-            index => this._settings.set_string('capture-audio-mode', audioModes[index]));
-
-        const micRow = new Adw.ComboRow({
-            title: 'Microphone device',
-            subtitle: 'Automatic uses the current default input',
-        });
-        audio.add(micRow);
-        const outputRow = new Adw.ComboRow({
-            title: 'System audio device',
-            subtitle: 'Automatic records the current default output monitor',
-        });
-        audio.add(outputRow);
-        this._populateAudioDevices(micRow, outputRow);
-
-        this._addSpinRow(audio, 'Audio gain', '0.0 to 2.0; 1.0 is unchanged',
-            'capture-audio-gain', 0, 2, 0.05,
-            this._settings.get_double('capture-audio-gain'), 2, true);
-        this._addComboRow(audio, 'Channels', 'Mono is smaller; stereo preserves separation',
-            ['Mono', 'Stereo'], this._settings.get_int('capture-audio-channels') === 1 ? 0 : 1,
-            index => this._settings.set_int('capture-audio-channels', index === 0 ? 1 : 2));
-        const bitrates = [32, 64, 96, 128, 192];
-        this._addComboRow(audio, 'Opus bitrate', 'Higher values preserve more detail',
-            bitrates.map(value => value + ' kbps'),
-            Math.max(0, bitrates.indexOf(this._settings.get_int('capture-audio-bitrate'))),
-            index => this._settings.set_int('capture-audio-bitrate', bitrates[index]));
-        audio.add(new Adw.ActionRow({
-            title: 'Audio notes',
-            subtitle: 'System audio is captured from a PipeWire output monitor. Apps that block monitor capture may produce silence.',
-            activatable: false,
-        }));
-        page.add(audio);
 
         const access = new Adw.PreferencesGroup({
             title: 'Access',
@@ -550,9 +485,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         this._addSwitchRow(access, 'Quick Settings tile', 'Also show Capture in the system menu',
             'capture-quick-settings');
         this._addShortcutRow(access, 'Capture panel shortcut',
-            'Opens the full-screen screenshot and recording panel', 'capture-overlay-shortcut');
-        this._addShortcutRow(access, 'Start / stop recording shortcut',
-            'Starts a full-screen recording, or stops the active one', 'capture-record-shortcut');
+            'Opens the full-screen screenshot panel', 'capture-overlay-shortcut');
         page.add(access);
 
         return page;
@@ -702,40 +635,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         return row;
     }
 
-    async _populateAudioDevices(micRow, outputRow) {
-        try {
-            const sources = await listAudioSources({refresh: true});
-            if (this._closed)
-                return;
-            this._fillDeviceRow(micRow, sources.microphones, 'capture-audio-device',
-                'Automatic microphone');
-            this._fillDeviceRow(outputRow, sources.outputs, 'capture-audio-system-device',
-                'Automatic output monitor');
-        } catch (error) {
-            if (micRow)
-                micRow.subtitle = 'Could not list PipeWire devices; Automatic will be used.';
-        }
-    }
-
-    _fillDeviceRow(row, devices, key, automaticLabel) {
-        if (!row)
-            return;
-        const labels = [automaticLabel];
-        const ids = [''];
-        for (const device of devices ?? []) {
-            labels.push(device.description);
-            ids.push(device.id);
-        }
-        row.model = Gtk.StringList.new(labels);
-        const configured = this._settings.get_string(key);
-        const index = Math.max(0, ids.indexOf(configured));
-        row.selected = index;
-        row.connect('notify::selected', () => {
-            if (this._closed)
-                return;
-            this._settings.set_string(key, ids[row.selected] ?? '');
-        });
-    }
     _addPowerRows(expander, widget) {
         expander.add_row(new Adw.ActionRow({
             title: 'Actions run immediately',

@@ -39,20 +39,10 @@
       <summary>Screenshot folder</summary>
       <description>Absolute folder for screenshots. Empty uses ~/Pictures/Screenshots.</description>
     </key>
-    <key name="capture-recording-folder" type="s">
-      <default>''</default>
-      <summary>Recording folder</summary>
-      <description>Absolute folder for recordings. Empty uses ~/Videos/Screencasts.</description>
-    </key>
     <key name="capture-screenshot-prefix" type="s">
       <default>'Screenshot'</default>
       <summary>Screenshot filename prefix</summary>
       <description>Prefix used for new screenshot filenames.</description>
-    </key>
-    <key name="capture-recording-prefix" type="s">
-      <default>'Recording'</default>
-      <summary>Recording filename prefix</summary>
-      <description>Prefix used for new recording filenames.</description>
     </key>
     <key name="capture-screenshot-delay" type="i">
       <default>0</default>
@@ -69,68 +59,6 @@
       <default>false</default>
       <summary>Copy screenshots</summary>
       <description>Copy each new screenshot to the clipboard as PNG.</description>
-    </key>
-    <key name="capture-recording-fps" type="i">
-      <default>30</default>
-      <range min="15" max="60"/>
-      <summary>Recording frame rate</summary>
-      <description>Requested frames per second for screen recordings.</description>
-    </key>
-    <key name="capture-recording-cursor" type="b">
-      <default>true</default>
-      <summary>Include cursor in recordings</summary>
-      <description>Draw the pointer in screen recordings.</description>
-    </key>
-    <key name="capture-recording-countdown" type="i">
-      <default>0</default>
-      <range min="0" max="10"/>
-      <summary>Recording countdown</summary>
-      <description>Seconds to wait before recording starts.</description>
-    </key>
-    <key name="capture-recording-max-duration" type="i">
-      <default>0</default>
-      <range min="0" max="7200"/>
-      <summary>Maximum recording duration</summary>
-      <description>Stop automatically after this many seconds. Zero means no limit.</description>
-    </key>
-    <key name="capture-audio-mode" type="s">
-      <default>'none'</default>
-      <choices>
-        <choice value='none'/>
-        <choice value='microphone'/>
-        <choice value='system'/>
-        <choice value='both'/>
-      </choices>
-      <summary>Recording audio source</summary>
-      <description>Audio captured alongside a screen recording.</description>
-    </key>
-    <key name="capture-audio-device" type="s">
-      <default>''</default>
-      <summary>Microphone device</summary>
-      <description>PipeWire source node name. Empty selects the default microphone.</description>
-    </key>
-    <key name="capture-audio-system-device" type="s">
-      <default>''</default>
-      <summary>System audio output</summary>
-      <description>PipeWire sink node name whose monitor is recorded. Empty selects the default output.</description>
-    </key>
-    <key name="capture-audio-gain" type="d">
-      <default>1.0</default>
-      <range min="0.0" max="2.0"/>
-      <summary>Audio gain</summary>
-      <description>Capture volume multiplier for the microphone.</description>
-    </key>
-    <key name="capture-audio-channels" type="i">
-      <default>2</default>
-      <range min="1" max="2"/>
-      <summary>Audio channels</summary>
-      <description>Number of channels written to the audio track.</description>
-    </key>
-    <key name="capture-audio-bitrate" type="i">
-      <default>96</default>
-      <range min="32" max="192"/>
-      <summary>Audio bitrate</summary>
-      <description>Opus audio bitrate in kilobits per second.</description>
     </key>
     <key name="capture-floating-button" type="b">
       <default>true</default>
@@ -156,11 +84,6 @@
       <default>['&lt;Super&gt;&lt;Shift&gt;s']</default>
       <summary>Capture overlay shortcut</summary>
       <description>Keyboard shortcut that opens the capture overlay, including in fullscreen.</description>
-    </key>
-    <key name="capture-record-shortcut" type="as">
-      <default>['&lt;Super&gt;&lt;Shift&gt;r']</default>
-      <summary>Record toggle shortcut</summary>
-      <description>Keyboard shortcut that starts or stops a full-screen recording.</description>
     </key>
   </schema>
 </schemalist>

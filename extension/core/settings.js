@@ -9,28 +9,15 @@ const DEFAULT_VALUES = Object.freeze({
     showResizeHandles: true,
     pendingAction: '',
     captureScreenshotFolder: '',
-    captureRecordingFolder: '',
     captureScreenshotPrefix: 'Screenshot',
-    captureRecordingPrefix: 'Recording',
     captureScreenshotDelay: 0,
     captureScreenshotCursor: true,
     captureScreenshotCopy: false,
-    captureRecordingFps: 30,
-    captureRecordingCursor: true,
-    captureRecordingCountdown: 0,
-    captureRecordingMaxDuration: 0,
-    captureAudioMode: 'none',
-    captureAudioDevice: '',
-    captureAudioSystemDevice: '',
-    captureAudioGain: 1.0,
-    captureAudioChannels: 2,
-    captureAudioBitrate: 96,
     captureFloatingButton: true,
     captureFloatingX: -1,
     captureFloatingY: -1,
     captureQuickSettings: true,
     captureOverlayShortcut: ['<Super><Shift>s'],
-    captureRecordShortcut: ['<Super><Shift>r'],
 });
 
 const SCHEMA_KEYS = Object.freeze({
@@ -40,31 +27,16 @@ const SCHEMA_KEYS = Object.freeze({
     showResizeHandles: 'show-resize-handles',
     pendingAction: 'pending-action',
     captureScreenshotFolder: 'capture-screenshot-folder',
-    captureRecordingFolder: 'capture-recording-folder',
     captureScreenshotPrefix: 'capture-screenshot-prefix',
-    captureRecordingPrefix: 'capture-recording-prefix',
     captureScreenshotDelay: 'capture-screenshot-delay',
     captureScreenshotCursor: 'capture-screenshot-cursor',
     captureScreenshotCopy: 'capture-screenshot-copy',
-    captureRecordingFps: 'capture-recording-fps',
-    captureRecordingCursor: 'capture-recording-cursor',
-    captureRecordingCountdown: 'capture-recording-countdown',
-    captureRecordingMaxDuration: 'capture-recording-max-duration',
-    captureAudioMode: 'capture-audio-mode',
-    captureAudioDevice: 'capture-audio-device',
-    captureAudioSystemDevice: 'capture-audio-system-device',
-    captureAudioGain: 'capture-audio-gain',
-    captureAudioChannels: 'capture-audio-channels',
-    captureAudioBitrate: 'capture-audio-bitrate',
     captureFloatingButton: 'capture-floating-button',
     captureFloatingX: 'capture-floating-x',
     captureFloatingY: 'capture-floating-y',
     captureQuickSettings: 'capture-quick-settings',
     captureOverlayShortcut: 'capture-overlay-shortcut',
-    captureRecordShortcut: 'capture-record-shortcut',
 });
-
-const AUDIO_MODES = ['none', 'microphone', 'system', 'both'];
 
 function clampInterval(value) {
     if (!Number.isFinite(value))
@@ -76,12 +48,6 @@ function clampInt(value, min, max) {
     if (!Number.isFinite(value))
         return min;
     return Math.max(min, Math.min(max, Math.round(value)));
-}
-
-function clampDouble(value, min, max) {
-    if (!Number.isFinite(value))
-        return min;
-    return Math.max(min, Math.min(max, value));
 }
 
 export class ExtensionSettings {
@@ -139,16 +105,8 @@ export class ExtensionSettings {
         return this._readString('captureScreenshotFolder').trim();
     }
 
-    get captureRecordingFolder() {
-        return this._readString('captureRecordingFolder').trim();
-    }
-
     get captureScreenshotPrefix() {
         return this._readString('captureScreenshotPrefix') || DEFAULT_VALUES.captureScreenshotPrefix;
-    }
-
-    get captureRecordingPrefix() {
-        return this._readString('captureRecordingPrefix') || DEFAULT_VALUES.captureRecordingPrefix;
     }
 
     get captureScreenshotDelay() {
@@ -161,47 +119,6 @@ export class ExtensionSettings {
 
     get captureScreenshotCopy() {
         return this._readBoolean('captureScreenshotCopy');
-    }
-
-    get captureRecordingFps() {
-        return clampInt(this._readInt('captureRecordingFps'), 15, 60);
-    }
-
-    get captureRecordingCursor() {
-        return this._readBoolean('captureRecordingCursor');
-    }
-
-    get captureRecordingCountdown() {
-        return clampInt(this._readInt('captureRecordingCountdown'), 0, 10);
-    }
-
-    get captureRecordingMaxDuration() {
-        return clampInt(this._readInt('captureRecordingMaxDuration'), 0, 7200);
-    }
-
-    get captureAudioMode() {
-        const value = this._readString('captureAudioMode');
-        return AUDIO_MODES.includes(value) ? value : DEFAULT_VALUES.captureAudioMode;
-    }
-
-    get captureAudioDevice() {
-        return this._readString('captureAudioDevice').trim();
-    }
-
-    get captureAudioSystemDevice() {
-        return this._readString('captureAudioSystemDevice').trim();
-    }
-
-    get captureAudioGain() {
-        return clampDouble(this._readDouble('captureAudioGain'), 0, 2);
-    }
-
-    get captureAudioChannels() {
-        return clampInt(this._readInt('captureAudioChannels'), 1, 2);
-    }
-
-    get captureAudioBitrate() {
-        return clampInt(this._readInt('captureAudioBitrate'), 32, 192);
     }
 
     get captureFloatingButton() {
@@ -224,35 +141,18 @@ export class ExtensionSettings {
         return this._readStringArray('captureOverlayShortcut');
     }
 
-    get captureRecordShortcut() {
-        return this._readStringArray('captureRecordShortcut');
-    }
-
     captureSettings() {
         return {
             screenshotFolder: this.captureScreenshotFolder,
-            recordingFolder: this.captureRecordingFolder,
             screenshotPrefix: this.captureScreenshotPrefix,
-            recordingPrefix: this.captureRecordingPrefix,
             screenshotDelay: this.captureScreenshotDelay,
             screenshotCursor: this.captureScreenshotCursor,
             screenshotCopy: this.captureScreenshotCopy,
-            recordingFps: this.captureRecordingFps,
-            recordingCursor: this.captureRecordingCursor,
-            recordingCountdown: this.captureRecordingCountdown,
-            recordingMaxDuration: this.captureRecordingMaxDuration,
-            audioMode: this.captureAudioMode,
-            audioDevice: this.captureAudioDevice,
-            audioSystemDevice: this.captureAudioSystemDevice,
-            audioGain: this.captureAudioGain,
-            audioChannels: this.captureAudioChannels,
-            audioBitrate: this.captureAudioBitrate,
             floatingButton: this.captureFloatingButton,
             floatingX: this.captureFloatingX,
             floatingY: this.captureFloatingY,
             quickSettings: this.captureQuickSettings,
             overlayShortcut: this.captureOverlayShortcut,
-            recordShortcut: this.captureRecordShortcut,
         };
     }
 
@@ -292,46 +192,22 @@ export class ExtensionSettings {
                     return false;
                 this._settings.set_string(SCHEMA_KEYS[key], value);
             } else if (key === 'captureScreenshotFolder' ||
-                       key === 'captureRecordingFolder' ||
-                       key === 'captureScreenshotPrefix' ||
-                       key === 'captureRecordingPrefix' ||
-                       key === 'captureAudioDevice' ||
-                       key === 'captureAudioSystemDevice') {
+                       key === 'captureScreenshotPrefix') {
                 if (typeof value !== 'string' || value.length > 2048)
-                    return false;
-                this._settings.set_string(SCHEMA_KEYS[key], value);
-            } else if (key === 'captureAudioMode') {
-                if (!AUDIO_MODES.includes(value))
                     return false;
                 this._settings.set_string(SCHEMA_KEYS[key], value);
             } else if (key === 'captureScreenshotDelay') {
                 this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 0, 10));
-            } else if (key === 'captureRecordingFps') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 15, 60));
-            } else if (key === 'captureRecordingCountdown') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 0, 10));
-            } else if (key === 'captureRecordingMaxDuration') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 0, 7200));
-            } else if (key === 'captureAudioChannels') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 1, 2));
-            } else if (key === 'captureAudioBitrate') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 32, 192));
-            } else if (key === 'captureAudioGain') {
-                if (!Number.isFinite(value))
-                    return false;
-                this._settings.set_double(SCHEMA_KEYS[key], clampDouble(value, 0, 2));
             } else if (key === 'captureFloatingX' || key === 'captureFloatingY') {
                 if (!Number.isInteger(value))
                     return false;
                 this._settings.set_int(SCHEMA_KEYS[key], value);
             } else if (key === 'captureScreenshotCursor' ||
                        key === 'captureScreenshotCopy' ||
-                       key === 'captureRecordingCursor' ||
                        key === 'captureFloatingButton' ||
                        key === 'captureQuickSettings') {
                 this._settings.set_boolean(SCHEMA_KEYS[key], Boolean(value));
-            } else if (key === 'captureOverlayShortcut' ||
-                       key === 'captureRecordShortcut') {
+            } else if (key === 'captureOverlayShortcut') {
                 if (!Array.isArray(value) ||
                     value.some(shortcut => typeof shortcut !== 'string' || shortcut.length > 128))
                     return false;
@@ -384,16 +260,6 @@ export class ExtensionSettings {
             return DEFAULT_VALUES[key];
         try {
             return this._settings.get_boolean(SCHEMA_KEYS[key]);
-        } catch (e) {
-            return DEFAULT_VALUES[key];
-        }
-    }
-
-    _readDouble(key) {
-        if (!this._settings)
-            return DEFAULT_VALUES[key];
-        try {
-            return this._settings.get_double(SCHEMA_KEYS[key]);
         } catch (e) {
             return DEFAULT_VALUES[key];
         }

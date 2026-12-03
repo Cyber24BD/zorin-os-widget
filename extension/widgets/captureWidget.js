@@ -67,7 +67,7 @@ class CaptureView {
         header.add_child(this._gear);
 
         this._last = new St.Label({
-            text: 'No captures yet',
+            text: 'No screenshots yet',
             style_class: 'zorin-widgets-capture-last',
             x_expand: true,
             x_align: Clutter.ActorAlign.START,
@@ -80,10 +80,7 @@ class CaptureView {
         });
         this._folderScreenshots = this._folderButton('Screenshots', 'folder-pictures-symbolic',
             () => this._capture?.openScreenshotFolder());
-        this._folderRecordings = this._folderButton('Recordings', 'folder-videos-symbolic',
-            () => this._capture?.openRecordingFolder());
         this._folders.add_child(this._folderScreenshots);
-        this._folders.add_child(this._folderRecordings);
 
         this._screenshotLabel = new St.Label({
             text: 'SCREENSHOT',
@@ -106,25 +103,6 @@ class CaptureView {
         screenshotRow.add_child(this._shotScreen);
         screenshotRow.add_child(this._shotWindow);
 
-        this._recordLabel = new St.Label({
-            text: 'RECORD',
-            style_class: 'zorin-widgets-capture-section',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.START,
-        });
-        this._recordLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-        const recordRow = new St.BoxLayout({
-            x_expand: true,
-            style_class: 'zorin-widgets-capture-row',
-        });
-        this._recordScreen = this._actionButton('Record', 'media-record-symbolic',
-            () => this._toggleRecording(), 'zorin-widgets-capture-record-button');
-        this._recordArea = this._actionButton('Area', 'media-record-symbolic',
-            () => this._capture?.startRecordingArea(), 'zorin-widgets-capture-record-button');
-        this._recordScreenLabel = this._recordScreen.get_child()?.get_children()?.at(-1) ?? null;
-        recordRow.add_child(this._recordScreen);
-        recordRow.add_child(this._recordArea);
-
         this.actor = new St.BoxLayout({
             vertical: true,
             x_expand: true,
@@ -135,13 +113,10 @@ class CaptureView {
         this.actor.add_child(this._status);
         this.actor.add_child(this._screenshotLabel);
         this.actor.add_child(screenshotRow);
-        this.actor.add_child(this._recordLabel);
-        this.actor.add_child(recordRow);
         this.actor.add_child(this._last);
         this.actor.add_child(this._folders);
 
-        this._buttons = [this._shotArea, this._shotScreen, this._shotWindow,
-            this._recordScreen, this._recordArea];
+        this._buttons = [this._shotArea, this._shotScreen, this._shotWindow];
         this._applySettings();
         this._sync();
     }
@@ -190,16 +165,11 @@ class CaptureView {
         this._gear = null;
         this._last = null;
         this._screenshotLabel = null;
-        this._recordLabel = null;
         this._folders = null;
         this._folderScreenshots = null;
-        this._folderRecordings = null;
-        this._recordScreen = null;
-        this._recordArea = null;
         this._shotArea = null;
         this._shotScreen = null;
         this._shotWindow = null;
-        this._recordScreenLabel = null;
     }
 
     _actionButton(label, iconName, callback, extraClass = '') {
@@ -247,61 +217,31 @@ class CaptureView {
         return button;
     }
 
-    _toggleRecording() {
-        if (!this._capture)
-            return;
-        if (this._capture.state.status === 'recording')
-            this._capture.stopRecording();
-        else
-            this._capture.startRecording();
-    }
-
     _sync(state = this._capture?.state ?? null) {
         if (this._destroyed || !this.actor)
             return;
         const status = state?.status ?? 'idle';
-        const recording = status === 'recording';
-        const processing = status === 'processing';
-        const countdown = status === 'countdown';
         const busy = status !== 'idle';
 
-        if (recording)
-            this._status.text = 'Recording  ' + this._formatElapsed(state.elapsedSeconds);
-        else if (processing)
-            this._status.text = 'Processing recording…';
-        else if (countdown)
-            this._status.text = 'Starting in ' + state.countdown + '…';
+        if (status === 'countdown')
+            this._status.text = 'Capturing in ' + state.countdown + '…';
         else if (status === 'selecting')
             this._status.text = 'Select an area…';
         else if (status === 'capturing')
             this._status.text = 'Capturing…';
         else
-            this._status.text = state?.audioError ?? 'Ready';
+            this._status.text = state?.error ?? 'Ready';
 
-        this._status.style_class = recording
-            ? 'zorin-widgets-capture-status zorin-widgets-capture-status-recording'
-            : 'zorin-widgets-capture-status';
-        if (state?.lastCapture) {
-            const type = state.lastCapture.type === 'recording' ? 'Recording' : 'Screenshot';
-            this._last.text = type + ' · ' + basename(state.lastCapture.path);
-        } else {
-            this._last.text = 'No captures yet';
-        }
+        this._status.style_class = 'zorin-widgets-capture-status';
+        if (state?.lastCapture)
+            this._last.text = 'Screenshot · ' + basename(state.lastCapture.path);
+        else
+            this._last.text = 'No screenshots yet';
 
         for (const button of this._buttons) {
-            button.reactive = !busy || recording;
-            button.opacity = (!busy || recording) ? 255 : 140;
+            button.reactive = !busy;
+            button.opacity = busy ? 140 : 255;
         }
-        this._shotArea.reactive = !busy;
-        this._shotScreen.reactive = !busy;
-        this._shotWindow.reactive = !busy;
-        this._recordArea.reactive = !busy;
-        this._recordScreen.reactive = !busy || recording;
-        this._recordScreen.opacity = (!busy || recording) ? 255 : 140;
-        this._recordScreenLabel.text = recording ? 'Stop' : 'Record';
-        this._recordScreen.style_class = recording
-            ? 'zorin-widgets-capture-action zorin-widgets-capture-record-button zorin-widgets-capture-stop-button'
-            : 'zorin-widgets-capture-action zorin-widgets-capture-record-button';
         this._gear.reactive = !busy;
         this._gear.opacity = busy ? 140 : 255;
         this._last.visible = this._settings.showLastCapture;
@@ -319,12 +259,6 @@ class CaptureView {
         this._folders.visible = this._settings.showFolders;
     }
 
-    _formatElapsed(seconds) {
-        const value = Math.max(0, Math.floor(seconds || 0));
-        const minutes = Math.floor(value / 60);
-        return String(minutes).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
-    }
-
     _openMenu() {
         if (!this._capture || this._destroyed || !this._running)
             return;
@@ -340,8 +274,6 @@ class CaptureView {
             this._getOption('captureScreenshotCopy'), 'captureScreenshotCopy');
         this._addSwitch(menu, 'Screenshot cursor',
             this._getOption('captureScreenshotCursor'), 'captureScreenshotCursor');
-        this._addSwitch(menu, 'Recording cursor',
-            this._getOption('captureRecordingCursor'), 'captureRecordingCursor');
 
         const delay = new PopupMenu.PopupSubMenuMenuItem('Screenshot delay');
         for (const [value, label] of [[0, 'Off'], [3, '3 seconds'], [5, '5 seconds'], [10, '10 seconds']]) {
@@ -356,40 +288,12 @@ class CaptureView {
         }
         menu.addMenuItem(delay);
 
-        const audio = new PopupMenu.PopupSubMenuMenuItem('Audio source');
-        for (const [value, label] of [['none', 'No audio'], ['microphone', 'Microphone'],
-            ['system', 'System audio'], ['both', 'Microphone + system']]) {
-            const item = new PopupMenu.PopupMenuItem(label);
-            item.setOrnament(this._getOption('captureAudioMode') === value
-                ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            item.connect('activate', () => {
-                this._capture.setOption('captureAudioMode', value);
-                this._closeMenu();
-            });
-            audio.menu.addMenuItem(item);
-        }
-        menu.addMenuItem(audio);
-
-        const fps = new PopupMenu.PopupSubMenuMenuItem('Recording frame rate');
-        for (const value of [15, 24, 30, 60]) {
-            const item = new PopupMenu.PopupMenuItem(value + ' fps');
-            item.setOrnament(this._getOption('captureRecordingFps') === value
-                ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            item.connect('activate', () => {
-                this._capture.setOption('captureRecordingFps', value);
-                this._closeMenu();
-            });
-            fps.menu.addMenuItem(item);
-        }
-        menu.addMenuItem(fps);
-
         this._addSwitch(menu, 'Floating capture button',
             this._getOption('captureFloatingButton'), 'captureFloatingButton');
 
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._addAction(menu, 'Screenshots folder', () => this._capture.openScreenshotFolder());
-        this._addAction(menu, 'Recordings folder', () => this._capture.openRecordingFolder());
-        this._addAction(menu, 'Advanced capture settings…', () => this._capture.openPreferences());
+        this._addAction(menu, 'Screenshot settings…', () => this._capture.openPreferences());
 
         Main.uiGroup.add_child(menu.actor);
         Main.uiGroup.set_child_above_sibling(menu.actor, null);
@@ -441,10 +345,10 @@ export const captureWidgetDefinition = {
     version: 1,
     apiVersion: 1,
     category: 'system',
-    description: 'Take screenshots and record the screen with audio.',
-    defaultSize: {width: 330, height: 300},
-    minSize: {width: 300, height: 260},
-    maxSize: {width: 520, height: 480},
+    description: 'Take area, full-screen, and window screenshots.',
+    defaultSize: {width: 330, height: 230},
+    minSize: {width: 300, height: 200},
+    maxSize: {width: 520, height: 420},
     defaultSettings: DEFAULT_SETTINGS,
     validateSettings,
     create: ({settings, diagnostics, capture}) => new CaptureView({settings, diagnostics, capture}),

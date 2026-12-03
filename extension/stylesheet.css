@@ -338,10 +338,6 @@
     padding-bottom: 2px;
 }
 
-.zorin-widgets-capture-status-recording {
-    color: #ff8b7f;
-    font-weight: bold;
-}
 
 .zorin-widgets-capture-section {
     font-size: 9px;
@@ -391,19 +387,6 @@
     font-weight: 500;
 }
 
-.zorin-widgets-capture-record-button {
-    background-color: rgba(255, 100, 88, 0.10);
-    border-color: rgba(255, 120, 108, 0.20);
-}
-
-.zorin-widgets-capture-record-button .zorin-widgets-capture-action-icon {
-    color: #ff8b7f;
-}
-
-.zorin-widgets-capture-stop-button {
-    background-color: rgba(255, 86, 72, 0.28);
-    border-color: rgba(255, 120, 108, 0.50);
-}
 
 .zorin-widgets-capture-last {
     font-size: 10px;
@@ -528,8 +511,8 @@
     background-color: rgba(255, 255, 255, 0.24);
 }
 
-.zorin-widgets-capture-status-dot-recording {
-    background-color: #ff6257;
+.zorin-widgets-capture-status-dot-busy {
+    background-color: #78b0ff;
 }
 
 .zorin-widgets-capture-overlay-status-text {
@@ -545,16 +528,6 @@
     spacing: 7px;
 }
 
-.zorin-widgets-capture-action.capture-record {
-    background-color: rgba(255, 100, 88, 0.12);
-    border-color: rgba(255, 120, 108, 0.25);
-}
-
-.zorin-widgets-capture-action.zorin-widgets-capture-stop {
-    background-color: rgba(255, 86, 72, 0.26);
-    border-color: rgba(255, 120, 108, 0.45);
-    color: #ffd6d1;
-}
 
 .zorin-widgets-capture-overlay-footer {
     spacing: 6px;
@@ -636,24 +609,4 @@
 .zorin-widgets-capture-floating-label {
     font-size: 11px;
     font-weight: bold;
-}
-
-.zorin-widgets-capture-floating-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 4px;
-    background-color: #ff6257;
-}
-
-.zorin-widgets-capture-floating-recording {
-    background-color: rgba(66, 18, 18, 0.92);
-    border-color: rgba(255, 120, 108, 0.48);
-}
-
-.zorin-widgets-capture-floating-busy {
-    background-color: rgba(20, 22, 30, 0.82);
-}
-
-.zorin-widgets-capture-indicator-recording {
-    color: #ff6257;
 }
