@@ -315,7 +315,15 @@
 }
 
 .zorin-widgets-clipboard-header {
-    spacing: 9px;
+    spacing: 10px;
+    min-height: 32px;
+}
+
+.zorin-widgets-clipboard-icon-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background-color: rgba(120, 176, 255, 0.14);
 }
 
 .zorin-widgets-clipboard-icon {
@@ -337,10 +345,10 @@
 }
 
 .zorin-widgets-clipboard-close {
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
-    color: rgba(255, 255, 255, 0.62);
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, 0.60);
 }
 
 .zorin-widgets-clipboard-close:hover {

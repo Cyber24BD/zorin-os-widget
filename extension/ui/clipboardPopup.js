@@ -130,15 +130,22 @@ export class ClipboardPopup {
             y_align: Clutter.ActorAlign.CENTER,
             style_class: 'zorin-widgets-clipboard-header',
         });
-        header.add_child(new St.Icon({
+        const iconBadge = new St.Bin({
+            style_class: 'zorin-widgets-clipboard-icon-badge',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        iconBadge.set_child(new St.Icon({
             icon_name: 'edit-paste-symbolic',
-            icon_size: 18,
+            icon_size: 16,
             style_class: 'zorin-widgets-clipboard-icon',
         }));
+        header.add_child(iconBadge);
         header.add_child(new St.Label({
             text: 'Clipboard',
             style_class: 'zorin-widgets-clipboard-title',
             x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
         }));
         this._countLabel = new St.Label({
             text: '',
@@ -148,8 +155,9 @@ export class ClipboardPopup {
         header.add_child(this._countLabel);
         const close = new St.Button({
             style_class: 'zorin-widgets-clipboard-close icon-button',
-            child: new St.Icon({ icon_name: 'window-close-symbolic', icon_size: 16 }),
+            child: new St.Icon({ icon_name: 'window-close-symbolic', icon_size: 14 }),
             can_focus: false,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         close.connect('clicked', () => this.close());
         header.add_child(close);
