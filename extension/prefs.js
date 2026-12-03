@@ -480,6 +480,13 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         return page;
     }
 
+    _addSwitchRow(group, title, subtitle, key) {
+        const row = new Adw.SwitchRow({ title, subtitle });
+        this._settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+        return row;
+    }
+
     _addSpinRow(group, title, subtitle, key, lower, upper, step, value, digits = 0, double = false) {
         const row = new Adw.SpinRow({
             title,
