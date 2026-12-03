@@ -5,6 +5,10 @@
     border-radius: 16px;
 }
 
+.zorin-widgets-widget:active {
+    border-color: rgba(255, 255, 255, 0.34);
+}
+
 .zorin-widgets-widget.zorin-widgets-preset-midnight {
     background-color: rgba(18, 20, 28, 0.82);
     border-color: rgba(255, 255, 255, 0.16);

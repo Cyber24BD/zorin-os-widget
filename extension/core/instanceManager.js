@@ -64,6 +64,9 @@ export class InstanceManager {
                     this._layout[id] = { ...nextGeometry };
                     this._markDirty('layout');
                 },
+                onFirstLayout: (id, nextGeometry) => {
+                    this._layout[id] = { ...nextGeometry };
+                },
                 onContextAction: action => this._handleContextAction(record.id, action),
             });
             this._instances.set(record.id, instance);
@@ -109,6 +112,9 @@ export class InstanceManager {
             onLayoutChanged: (changedId, nextGeometry) => {
                 this._layout[changedId] = { ...nextGeometry };
                 this._markDirty('layout');
+            },
+            onFirstLayout: (changedId, nextGeometry) => {
+                this._layout[changedId] = { ...nextGeometry };
             },
             onContextAction: action => this._handleContextAction(id, action),
         });

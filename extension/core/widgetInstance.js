@@ -5,7 +5,7 @@ export class WidgetInstance {
     constructor({
         record, definition, geometry, host, diagnostics, onLayoutChanged,
         appearance = null, globalPreset = 'midnight', showResizeHandles = true,
-        scheduler = null, onContextAction = null, services = null,
+        scheduler = null, onContextAction = null, services = null, onFirstLayout = null,
     }) {
         this._record = record;
         this._definition = definition;
@@ -18,6 +18,7 @@ export class WidgetInstance {
         this._host = host;
         this._diagnostics = diagnostics;
         this._onLayoutChanged = onLayoutChanged;
+        this._onFirstLayout = onFirstLayout;
         this._onContextAction = onContextAction;
         this._view = null;
         this._frame = null;
@@ -182,6 +183,11 @@ export class WidgetInstance {
                     this._diagnostics.log('widget', 'geometry committed for ' + this.id + ': ' + JSON.stringify(geometry));
                     if (this._onLayoutChanged)
                         this._onLayoutChanged(this.id, this._geometry);
+                },
+                onFirstLayout: geometry => {
+                    this._geometry = { ...geometry };
+                    if (this._onFirstLayout)
+                        this._onFirstLayout(this.id, this._geometry);
                 },
                 onContextAction: this._onContextAction,
             });

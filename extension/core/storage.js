@@ -28,20 +28,13 @@ function readText(file, cancellable) {
 
 function replaceContents(file, bytes, cancellable) {
     return new Promise((resolve, reject) => {
-        file.replace_contents_async(
-            bytes,
-            null,
-            false,
-            Gio.FileCreateFlags.REPLACE_DESTINATION,
-            cancellable,
-            (source, result) => {
-                try {
-                    source.replace_contents_finish(result);
-                    resolve();
-                } catch (error) {
-                    reject(error);
-                }
-            });
+        try {
+            file.replace_contents(bytes, null, false,
+                Gio.FileCreateFlags.REPLACE_DESTINATION, cancellable);
+            resolve();
+        } catch (error) {
+            reject(error);
+        }
     });
 }
 

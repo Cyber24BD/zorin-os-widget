@@ -15,12 +15,13 @@ export class WidgetFrame {
     constructor({
         id, content, geometry, minSize, maxSize, host, locked = false,
         appearance = null, globalPreset = 'midnight', showResizeHandle = true,
-        diagnostics, onCommit, onContextAction = null,
+        diagnostics, onCommit, onContextAction = null, onFirstLayout = null,
     }) {
         this._id = id;
         this._host = host;
         this._diagnostics = diagnostics;
         this._onCommit = onCommit;
+        this._onFirstLayout = onFirstLayout;
         this._onContextAction = onContextAction ?? (() => {});
         this._menu = null;
         this._menuDestroyTimer = 0;
@@ -34,6 +35,7 @@ export class WidgetFrame {
         this._drag = null;
         this._capturedId = 0;
         this._stage = global.stage;
+        this._layoutReady = false;
 
         this._actor = new St.Widget({
             style_class: 'zorin-widgets-widget',
@@ -142,6 +144,17 @@ export class WidgetFrame {
         this._content.set_position(0, 0);
         this._content.set_size(width, height);
         this._handle.set_position(width - HANDLE_SIZE, height - HANDLE_SIZE);
+        if (!this._layoutReady && width > 0 && height > 0) {
+            this._layoutReady = true;
+            // Initial layout may differ from requested size; persist real geometry.
+            this._geometry = {
+                ...this._geometry,
+                width,
+                height,
+            };
+            if (this._onFirstLayout)
+                this._onFirstLayout({ ...this._geometry });
+        }
     }
 
     _openContextMenu() {
@@ -234,6 +247,7 @@ export class WidgetFrame {
             pointerY: y,
             start: { ...this._geometry },
         };
+        this._actor?.add_style_pseudo_class?.('active');
         this._capturedId = this._stage.connect('captured-event', (actor, captured) => this._onCaptured(captured));
         return Clutter.EVENT_STOP;
     }
@@ -276,6 +290,7 @@ export class WidgetFrame {
         const drag = this._drag;
         this._drag = null;
         this._disconnectCapture();
+        this._actor?.remove_style_pseudo_class?.('active');
         if (!drag)
             return;
         const current = this._geometry;
@@ -289,6 +304,7 @@ export class WidgetFrame {
     _cancelDrag() {
         this._drag = null;
         this._disconnectCapture();
+        this._actor?.remove_style_pseudo_class?.('active');
     }
 
     _disconnectCapture() {
