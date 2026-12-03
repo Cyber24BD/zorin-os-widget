@@ -34,56 +34,31 @@
       <summary>Show resize handles</summary>
       <description>Show the bottom-right resize handle on unlocked widgets.</description>
     </key>
-    <key name="capture-screenshot-folder" type="s">
-      <default>''</default>
-      <summary>Screenshot folder</summary>
-      <description>Absolute folder for screenshots. Empty uses ~/Pictures/Screenshots.</description>
-    </key>
-    <key name="capture-screenshot-prefix" type="s">
-      <default>'Screenshot'</default>
-      <summary>Screenshot filename prefix</summary>
-      <description>Prefix used for new screenshot filenames.</description>
-    </key>
-    <key name="capture-screenshot-delay" type="i">
-      <default>0</default>
-      <range min="0" max="10"/>
-      <summary>Screenshot delay</summary>
-      <description>Seconds to wait before taking a screenshot.</description>
-    </key>
-    <key name="capture-screenshot-cursor" type="b">
+    <key name="clipboard-history-enabled" type="b">
       <default>true</default>
-      <summary>Include cursor in screenshots</summary>
-      <description>Draw the pointer in screenshots when the capture backend supports it.</description>
+      <summary>Enable clipboard history</summary>
+      <description>Keep a local history of copied text and open it with the clipboard shortcut.</description>
     </key>
-    <key name="capture-screenshot-copy" type="b">
+    <key name="clipboard-max-entries" type="i">
+      <default>30</default>
+      <range min="5" max="100"/>
+      <summary>Clipboard history size</summary>
+      <description>Maximum number of text entries kept in the clipboard history.</description>
+    </key>
+    <key name="clipboard-popup-shortcut" type="as">
+      <default>['&lt;Super&gt;v']</default>
+      <summary>Clipboard history shortcut</summary>
+      <description>Keyboard shortcut that opens the clipboard history panel.</description>
+    </key>
+    <key name="clipboard-paste-on-select" type="b">
+      <default>true</default>
+      <summary>Paste after choosing an entry</summary>
+      <description>Paste the selected clipboard entry into the focused window. When disabled, the entry is copied and must be pasted manually.</description>
+    </key>
+    <key name="clipboard-paused" type="b">
       <default>false</default>
-      <summary>Copy screenshots</summary>
-      <description>Copy each new screenshot to the clipboard as PNG.</description>
-    </key>
-    <key name="capture-floating-button" type="b">
-      <default>true</default>
-      <summary>Show floating capture button</summary>
-      <description>Keep a small capture button above normal and fullscreen windows.</description>
-    </key>
-    <key name="capture-floating-x" type="i">
-      <default>-1</default>
-      <summary>Floating button X</summary>
-      <description>Saved horizontal position, or -1 for the default edge position.</description>
-    </key>
-    <key name="capture-floating-y" type="i">
-      <default>-1</default>
-      <summary>Floating button Y</summary>
-      <description>Saved vertical position, or -1 for the default edge position.</description>
-    </key>
-    <key name="capture-quick-settings" type="b">
-      <default>true</default>
-      <summary>Show Capture in Quick Settings</summary>
-      <description>Add a Capture tile next to the system toggles.</description>
-    </key>
-    <key name="capture-overlay-shortcut" type="as">
-      <default>['&lt;Super&gt;&lt;Shift&gt;s']</default>
-      <summary>Capture overlay shortcut</summary>
-      <description>Keyboard shortcut that opens the capture overlay, including in fullscreen.</description>
+      <summary>Pause clipboard history</summary>
+      <description>Stop recording new clipboard entries while keeping the existing history.</description>
     </key>
   </schema>
 </schemalist>

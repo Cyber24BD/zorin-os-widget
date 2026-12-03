@@ -10,7 +10,6 @@ The extension is written in GJS and uses GNOME Shell's St/Clutter toolkit. It is
 - **System monitor** — CPU, memory, disk usage, load average, uptime, and temperature. Each row can be shown or hidden.
 - **Network** — live receive/transmit speed, data used today and this month, the active interface, and the tracking start date.
 - **Power** — one-click lock screen, log out, suspend, restart, and power off.
-- **Capture** — area, full-screen, and window screenshots from the desktop, with folder shortcuts and quick capture options.
 
 ## Features
 
@@ -22,11 +21,11 @@ The extension is written in GJS and uses GNOME Shell's St/Clutter toolkit. It is
 - Per-widget appearance overrides on top of a global preset.
 - Dedicated network accounting with local-calendar daily and monthly totals, plus live speed.
 - One-click session actions through the desktop's standard D-Bus interfaces.
-- Screenshot controls in the Capture widget, Quick Settings, a full-screen overlay, and a floating button.
-- Area, full-screen, and focused-window screenshots with an optional delay, cursor, and clipboard copy.
+- Clipboard history for text and links with search, keyboard navigation, pause, and clear controls.
+- Choose a clipboard entry to copy it back; optional auto-paste uses **Ctrl+V** or **Ctrl+Shift+V** in terminals.
 - Versioned JSON persistence with safe writes and invalid-file quarantine.
 - A shared scheduler deduplicates provider polling when multiple widgets are present.
-- System readings come from `/proc`, `/sys`, hwmon, and an asynchronous GIO disk query. Capture uses GNOME Shell's in-process screenshot API.
+- System readings come from `/proc`, `/sys`, hwmon, and an asynchronous GIO disk query.
 
 ## Requirements
 
@@ -87,19 +86,13 @@ The Power widget runs an action as soon as its row is clicked. There is no secon
 
 Actions use the standard session and login D-Bus services. Log out, restart, and power off go through the GNOME session manager so applications receive the normal shutdown request; suspend uses logind. Lock screen uses the GNOME ScreenSaver service.
 
-### Screenshots
+### Clipboard history
 
-The Capture widget is the main control surface. Add it from **Preferences → Add widgets → Capture**. It provides **Area**, **Screen**, and **Window** screenshot buttons, the last saved file, and a shortcut to the screenshots folder. The gear button opens quick options; the full Capture preferences page holds defaults.
+Press **Super+V** to open the clipboard panel. Type to filter the history, use the arrow keys to move, and press **Enter** (or click a row) to put that entry back on the clipboard. With **Paste after choosing** enabled, the entry is pasted into the focused app; terminals receive **Ctrl+Shift+V** instead. **Shift+Delete** removes the selected entry, and **Escape** closes the panel.
 
-Capture is also available without returning to the desktop:
+The footer can pause recording or clear the history. Preferences also expose history size, pause, auto-paste, and the shortcut. The history is stored locally in `clipboard-history.json` under the user data directory with owner-only permissions. Nothing is uploaded.
 
-- **Super+Shift+S** opens the full-screen capture panel.
-- The floating **Capture** button stays above normal and full-screen windows. Click it to open the panel.
-- The **Capture** Quick Settings tile exposes the same area, full-screen, window, and folder actions.
-
-Screenshots are saved as PNG files in `~/Pictures/Screenshots` by default. The folder can be changed in preferences; filenames use the configured prefix plus a timestamp.
-
-Screenshots support a delay, an optional cursor, and an optional clipboard copy. The shortcut can be cleared in preferences to disable it. Zorin OS already provides its own screen-recording UI with **Ctrl+Alt+Shift+R**, so this extension does not duplicate it.
+Only copied text and links are recorded. Images, copied files, and rich formatting are not stored. Pause recording before copying passwords or other sensitive text.
 
 ## Build the package
 
@@ -117,7 +110,7 @@ Run the local validation before committing:
 ./tools/check.sh
 ```
 
-The check validates the GSettings schema, parses every extension module as an ES module, runs the network-accounting, power-action, and capture-helper tests, and verifies that the committed package still matches the source tree. The tests cover synthetic counters, day/month rollover, reboot, counter reset, long-gap, and interface-switch cases, the exact D-Bus destinations and arguments used by each power action, and screenshot filename and folder helpers. They run in GitHub Actions.
+The check validates the GSettings schema, parses every extension module as an ES module, runs the network-accounting, power-action, and clipboard-model tests, and verifies that the committed package still matches the source tree. The tests cover synthetic counters, day/month rollover, reboot, counter reset, long-gap, and interface-switch cases, the exact D-Bus destinations and arguments used by each power action, and clipboard deduplication, trimming, filtering, and persistence. They run in GitHub Actions.
 
 ## Project layout
 
@@ -127,9 +120,9 @@ extension/
   prefs.js           GTK4/libadwaita preferences window
   core/              Controller, instances, scheduler, storage, settings
   host/              Desktop window-group integration
-  providers/ System and network collection, power actions, capture service
-  ui/                Frame, appearance, capture overlay, area selector, and floating button
-  widgets/ Clock, system-monitor, network, power, and capture implementations
+  providers/ System and network collection, power actions, clipboard history
+  ui/                Frame, appearance, and clipboard panel
+  widgets/ Clock, system-monitor, network, and power implementations
   schemas/           GSettings schema
   stylesheet.css     Shell/St styles
 tools/pack.sh        Builds the installable ZIP
@@ -154,11 +147,13 @@ Docs/                Architecture and test notes
 - Network accounting covers only the active IPv4 default route. It cannot count while the extension is disabled or the user is logged out, and it does not provide per-application breakdowns.
 - Starting with version 7, the System Monitor no longer has a network row. Use the Network widget for live speed and data totals.
 - Power actions are intentionally immediate. Locking a widget only prevents moving and resizing; it does not protect its action buttons. Logout can be delayed or blocked by applications that inhibit session logout.
+- Clipboard history supports text and links only. Images, copied files, and rich formatting are not recorded.
+- Auto-paste is best-effort. If no window is focused, or the focused app ignores the synthetic shortcut, the entry remains copied and can be pasted manually.
 - GNOME Shell caches extension ES modules, so JavaScript changes require a logout/login rather than a disable/enable cycle.
 - The extension targets GNOME Shell 46. Other Shell versions may need porting.
 
 ## Development notes
 
-The system widgets deliberately avoid external dependencies. System data is read from procfs/sysfs/hwmon, disk usage uses GIO's asynchronous filesystem query, and all state is stored as versioned JSON under the user's data directory. Capture uses GNOME Shell's in-process screenshot API and needs no external tools.
+The system widgets deliberately avoid external dependencies. System data is read from procfs/sysfs/hwmon, disk usage uses GIO's asynchronous filesystem query, and all state is stored as versioned JSON under the user's data directory. Clipboard history watches the Wayland selection through GNOME Shell and keeps a bounded local file; it does not need wl-clipboard or a clipboard daemon.
 
 No license file is included yet.

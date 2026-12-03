@@ -8,16 +8,11 @@ const DEFAULT_VALUES = Object.freeze({
     systemMonitorShowTemperature: true,
     showResizeHandles: true,
     pendingAction: '',
-    captureScreenshotFolder: '',
-    captureScreenshotPrefix: 'Screenshot',
-    captureScreenshotDelay: 0,
-    captureScreenshotCursor: true,
-    captureScreenshotCopy: false,
-    captureFloatingButton: true,
-    captureFloatingX: -1,
-    captureFloatingY: -1,
-    captureQuickSettings: true,
-    captureOverlayShortcut: ['<Super><Shift>s'],
+    clipboardHistoryEnabled: true,
+    clipboardMaxEntries: 30,
+    clipboardPasteOnSelect: true,
+    clipboardPaused: false,
+    clipboardPopupShortcut: ['<Super>v'],
 });
 
 const SCHEMA_KEYS = Object.freeze({
@@ -26,16 +21,11 @@ const SCHEMA_KEYS = Object.freeze({
     systemMonitorShowTemperature: 'system-monitor-show-temperature',
     showResizeHandles: 'show-resize-handles',
     pendingAction: 'pending-action',
-    captureScreenshotFolder: 'capture-screenshot-folder',
-    captureScreenshotPrefix: 'capture-screenshot-prefix',
-    captureScreenshotDelay: 'capture-screenshot-delay',
-    captureScreenshotCursor: 'capture-screenshot-cursor',
-    captureScreenshotCopy: 'capture-screenshot-copy',
-    captureFloatingButton: 'capture-floating-button',
-    captureFloatingX: 'capture-floating-x',
-    captureFloatingY: 'capture-floating-y',
-    captureQuickSettings: 'capture-quick-settings',
-    captureOverlayShortcut: 'capture-overlay-shortcut',
+    clipboardHistoryEnabled: 'clipboard-history-enabled',
+    clipboardMaxEntries: 'clipboard-max-entries',
+    clipboardPasteOnSelect: 'clipboard-paste-on-select',
+    clipboardPaused: 'clipboard-paused',
+    clipboardPopupShortcut: 'clipboard-popup-shortcut',
 });
 
 function clampInterval(value) {
@@ -101,60 +91,36 @@ export class ExtensionSettings {
         return this._settings;
     }
 
-    get captureScreenshotFolder() {
-        return this._readString('captureScreenshotFolder').trim();
+    get clipboardHistoryEnabled() {
+        return this._readBoolean('clipboardHistoryEnabled');
     }
 
-    get captureScreenshotPrefix() {
-        return this._readString('captureScreenshotPrefix') || DEFAULT_VALUES.captureScreenshotPrefix;
+    get clipboardMaxEntries() {
+        return clampInt(this._readInt('clipboardMaxEntries'), 5, 100);
     }
 
-    get captureScreenshotDelay() {
-        return clampInt(this._readInt('captureScreenshotDelay'), 0, 10);
+    get clipboardPasteOnSelect() {
+        return this._readBoolean('clipboardPasteOnSelect');
     }
 
-    get captureScreenshotCursor() {
-        return this._readBoolean('captureScreenshotCursor');
+    get clipboardPaused() {
+        return this._readBoolean('clipboardPaused');
     }
 
-    get captureScreenshotCopy() {
-        return this._readBoolean('captureScreenshotCopy');
+    get clipboardPopupShortcut() {
+        return this._readStringArray('clipboardPopupShortcut');
     }
 
-    get captureFloatingButton() {
-        return this._readBoolean('captureFloatingButton');
-    }
-
-    get captureFloatingX() {
-        return this._readInt('captureFloatingX');
-    }
-
-    get captureFloatingY() {
-        return this._readInt('captureFloatingY');
-    }
-
-    get captureQuickSettings() {
-        return this._readBoolean('captureQuickSettings');
-    }
-
-    get captureOverlayShortcut() {
-        return this._readStringArray('captureOverlayShortcut');
-    }
-
-    captureSettings() {
+    clipboardSettings() {
         return {
-            screenshotFolder: this.captureScreenshotFolder,
-            screenshotPrefix: this.captureScreenshotPrefix,
-            screenshotDelay: this.captureScreenshotDelay,
-            screenshotCursor: this.captureScreenshotCursor,
-            screenshotCopy: this.captureScreenshotCopy,
-            floatingButton: this.captureFloatingButton,
-            floatingX: this.captureFloatingX,
-            floatingY: this.captureFloatingY,
-            quickSettings: this.captureQuickSettings,
-            overlayShortcut: this.captureOverlayShortcut,
+            enabled: this.clipboardHistoryEnabled,
+            maxEntries: this.clipboardMaxEntries,
+            pasteOnSelect: this.clipboardPasteOnSelect,
+            paused: this.clipboardPaused,
+            popupShortcut: this.clipboardPopupShortcut,
         };
     }
+
 
     snapshot() {
         return {
@@ -163,7 +129,7 @@ export class ExtensionSettings {
             systemMonitorInterval: this.systemMonitorInterval,
                 systemMonitorShowTemperature: this.systemMonitorShowTemperature,
             showResizeHandles: this.showResizeHandles,
-            capture: this.captureSettings(),
+            clipboard: this.clipboardSettings(),
         };
     }
 
@@ -191,27 +157,17 @@ export class ExtensionSettings {
                 if (typeof value !== 'string' || value.length > 2048)
                     return false;
                 this._settings.set_string(SCHEMA_KEYS[key], value);
-            } else if (key === 'captureScreenshotFolder' ||
-                       key === 'captureScreenshotPrefix') {
-                if (typeof value !== 'string' || value.length > 2048)
-                    return false;
-                this._settings.set_string(SCHEMA_KEYS[key], value);
-            } else if (key === 'captureScreenshotDelay') {
-                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 0, 10));
-            } else if (key === 'captureFloatingX' || key === 'captureFloatingY') {
-                if (!Number.isInteger(value))
-                    return false;
-                this._settings.set_int(SCHEMA_KEYS[key], value);
-            } else if (key === 'captureScreenshotCursor' ||
-                       key === 'captureScreenshotCopy' ||
-                       key === 'captureFloatingButton' ||
-                       key === 'captureQuickSettings') {
-                this._settings.set_boolean(SCHEMA_KEYS[key], Boolean(value));
-            } else if (key === 'captureOverlayShortcut') {
+            } else if (key === 'clipboardPopupShortcut') {
                 if (!Array.isArray(value) ||
                     value.some(shortcut => typeof shortcut !== 'string' || shortcut.length > 128))
                     return false;
                 this._settings.set_strv(SCHEMA_KEYS[key], value);
+            } else if (key === 'clipboardMaxEntries') {
+                this._settings.set_int(SCHEMA_KEYS[key], clampInt(value, 5, 100));
+            } else if (key === 'clipboardHistoryEnabled' ||
+                       key === 'clipboardPasteOnSelect' ||
+                       key === 'clipboardPaused') {
+                this._settings.set_boolean(SCHEMA_KEYS[key], Boolean(value));
             } else {
                 return false;
             }

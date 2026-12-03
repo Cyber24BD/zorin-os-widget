@@ -1,8 +1,8 @@
 {
-  "name": "Zorin Desktop Widgets (Development)",
-  "description": "Desktop widget host with clock, system monitor, network usage, power actions, and area, full-screen, and window screenshots; includes a capture panel, Quick Settings tile, shortcut, floating button, and desktop widget.",
-  "uuid": "zorin-desktop-widgets@abid.local",
-  "settings-schema": "org.gnome.shell.extensions.zorin-desktop-widgets",
-  "shell-version": ["46"],
-  "version": 11
+ "name": "Zorin Desktop Widgets (Development)",
+ "description": "Desktop widget host with clock, system monitor, network usage, power actions, and searchable clipboard history; includes shortcuts and desktop widgets.",
+ "uuid": "zorin-desktop-widgets@abid.local",
+ "settings-schema": "org.gnome.shell.extensions.zorin-desktop-widgets",
+ "shell-version": ["46"],
+ "version": 13
 }

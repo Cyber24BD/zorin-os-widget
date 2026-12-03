@@ -5,7 +5,7 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import { INSTANCE_PRESETS, normalizeAppearanceRecord } from './core/appearance.js';
-import { defaultScreenshotFolder } from './providers/captureUtils.js';
+import { CLIPBOARD_LIMITS } from './core/clipboardModel.js';
 
 const PRESET_LABELS = ['Midnight', 'Light', 'Accent', 'Transparent'];
 const PRESETS = ['midnight', 'light', 'accent', 'transparent'];
@@ -16,7 +16,6 @@ const TYPE_LABELS = Object.freeze({
     system: 'System Monitor',
     network: 'Network',
     power: 'Power',
-    capture: 'Capture',
 });
 
 const CLOCK_DEFAULTS = Object.freeze({
@@ -56,13 +55,6 @@ const POWER_DEFAULTS = Object.freeze({
     compact: false,
 });
 
-const CAPTURE_DEFAULTS = Object.freeze({
-    showTitle: true,
-    showFolders: true,
-    showLastCapture: true,
-    compact: false,
-});
-
 const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'zorin-desktop-widgets']);
 
 function isObject(value) {
@@ -96,8 +88,7 @@ function readWidgets() {
         const defaults = raw.type === 'clock' ? CLOCK_DEFAULTS :
             raw.type === 'system' ? SYSTEM_DEFAULTS :
             raw.type === 'network' ? NETWORK_DEFAULTS :
-            raw.type === 'power' ? POWER_DEFAULTS :
-            raw.type === 'capture' ? CAPTURE_DEFAULTS : {};
+            raw.type === 'power' ? POWER_DEFAULTS : {};
         const settings = { ...defaults };
         if (isObject(raw.settings)) {
             for (const key of Object.keys(defaults)) {
@@ -175,7 +166,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['system', 'System Monitor', 'CPU, memory, disk, load, uptime, and temperature'],
             ['network', 'Network', 'Live speed, today and monthly usage, and the active interface'],
             ['power', 'Power', 'One-click lock, logout, suspend, restart, and power off'],
-        ['capture', 'Capture', 'Screenshots with a delay, cursor, and clipboard option'],
         ]) {
             const row = new Adw.ActionRow({ title, subtitle });
             const button = new Gtk.Button({
@@ -271,7 +261,7 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
 
         page.add(monitor);
         window.add(page);
-        window.add(this._buildCapturePage());
+        window.add(this._buildClipboardPage());
 
         this._refreshId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             if (this._closed) {
@@ -386,8 +376,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             this._addNetworkRows(expander, widget);
         else if (widget.type === 'power')
             this._addPowerRows(expander, widget);
-        else if (widget.type === 'capture')
-            this._addCaptureRows(expander, widget);
 
         this._addDesignRows(expander, widget);
         this._widgetsGroup.add(expander);
@@ -447,112 +435,49 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         }
     }
 
-    _buildCapturePage() {
+    _buildClipboardPage() {
         const page = new Adw.PreferencesPage({
-            title: 'Capture',
-            icon_name: 'camera-photo-symbolic',
+            title: 'Clipboard',
+            icon_name: 'edit-paste-symbolic',
         });
 
-        const saving = new Adw.PreferencesGroup({
-            title: 'Saving',
-        description: 'Choose where screenshots are stored. Defaults are created on first use.',
+        const history = new Adw.PreferencesGroup({
+            title: 'Clipboard history',
+            description: 'Stores copied text and links locally. Open the history with Super+V.',
         });
-        this._addFolderRow(saving, {
-            title: 'Screenshots folder',
-            subtitle: 'PNG files',
-            key: 'capture-screenshot-folder',
-            fallback: defaultScreenshotFolder(),
+        this._addSwitchRow(history, 'Keep clipboard history',
+            'Turn off to stop recording and remove the shortcut', 'clipboard-history-enabled');
+        this._addSpinRow(history, 'History size', 'Number of recent text entries to keep',
+            'clipboard-max-entries', CLIPBOARD_LIMITS.MIN_MAX_ENTRIES,
+            CLIPBOARD_LIMITS.MAX_MAX_ENTRIES, 1,
+            this._settings.get_int('clipboard-max-entries'));
+        this._addSwitchRow(history, 'Paste after choosing an entry',
+            'Pastes into the focused app. Terminals use Ctrl+Shift+V.',
+            'clipboard-paste-on-select');
+        page.add(history);
+
+        const privacy = new Adw.PreferencesGroup({
+            title: 'Privacy',
+            description: 'Clipboard entries may contain passwords or private text. Pause before copying sensitive information.',
         });
-        this._addEntryRow(saving, 'Screenshot name prefix', 'Appears before the date and time',
-            'capture-screenshot-prefix');
-
-        this._addSpinRow(saving, 'Screenshot delay', 'Seconds to wait before taking the picture',
-            'capture-screenshot-delay', 0, 10, 1,
-            this._settings.get_int('capture-screenshot-delay'));
-        this._addSwitchRow(saving, 'Copy screenshots to clipboard', 'Copies the PNG after saving',
-            'capture-screenshot-copy');
-        this._addSwitchRow(saving, 'Include cursor in screenshots', 'Applies to full-screen and window captures',
-            'capture-screenshot-cursor');
-        page.add(saving);
-
-
-        const access = new Adw.PreferencesGroup({
-            title: 'Access',
-            description: 'Open Capture without leaving a full-screen app.',
+        this._addSwitchRow(privacy, 'Pause recording',
+            'Keep the existing history but ignore new copies', 'clipboard-paused');
+        const clear = new Adw.ActionRow({
+            title: 'Clear history',
+            subtitle: 'Open Super+V and choose Clear. Nothing is uploaded anywhere.',
         });
-        this._addSwitchRow(access, 'Floating capture button', 'Draggable button on the desktop; click to open Capture',
-            'capture-floating-button');
-        this._addSwitchRow(access, 'Quick Settings tile', 'Also show Capture in the system menu',
-            'capture-quick-settings');
-        this._addShortcutRow(access, 'Capture panel shortcut',
-            'Opens the full-screen screenshot panel', 'capture-overlay-shortcut');
-        page.add(access);
+        clear.set_activatable(false);
+        privacy.add(clear);
+        page.add(privacy);
+
+        const shortcut = new Adw.PreferencesGroup({
+            title: 'Shortcut',
+        });
+        this._addShortcutRow(shortcut, 'Clipboard history',
+            'Opens the Super+V panel', 'clipboard-popup-shortcut', '<Super>v');
+        page.add(shortcut);
 
         return page;
-    }
-
-    _addFolderRow(group, {title, subtitle, key, fallback}) {
-        const row = new Adw.ActionRow({
-            title,
-            subtitle: this._settings.get_string(key) || fallback,
-        });
-        const choose = new Gtk.Button({label: 'Choose…', valign: Gtk.Align.CENTER});
-        choose.connect('clicked', () => this._chooseFolder(row, key, title, fallback));
-        row.add_suffix(choose);
-        const reset = iconButton('edit-clear-symbolic', 'Use the default folder');
-        reset.connect('clicked', () => {
-            this._settings.set_string(key, '');
-            row.subtitle = fallback;
-        });
-        row.add_suffix(reset);
-        group.add(row);
-    }
-
-    _chooseFolder(row, key, title, fallback) {
-        try {
-            const dialog = new Gtk.FileDialog({title: 'Choose ' + title});
-            const current = this._settings.get_string(key) || fallback;
-            if (current && GLib.file_test(current, GLib.FileTest.EXISTS))
-                dialog.set_initial_folder(Gio.File.new_for_path(current));
-            dialog.select_folder(this._window, null, (dialogObject, result) => {
-                try {
-                    const folder = dialogObject.select_folder_finish(result);
-                    const path = folder?.get_path();
-                    if (!path || this._closed)
-                        return;
-                    this._settings.set_string(key, path);
-                    row.subtitle = path;
-                } catch (error) {
-                    // Closing the chooser is not an error worth reporting.
-                }
-            });
-        } catch (error) {
-            // A missing portal or chooser should not break the preferences window.
-        }
-    }
-
-    _addEntryRow(group, title, subtitle, key) {
-        const row = new Adw.ActionRow({title, subtitle});
-        const entry = new Gtk.Entry({
-            text: this._settings.get_string(key),
-            width_chars: 20,
-            valign: Gtk.Align.CENTER,
-        });
-        entry.connect('changed', () => {
-            if (!this._closed)
-                this._settings.set_string(key, entry.get_text());
-        });
-        row.add_suffix(entry);
-        row.activatable_widget = entry;
-        group.add(row);
-        return row;
-    }
-
-    _addSwitchRow(group, title, subtitle, key) {
-        const row = new Adw.SwitchRow({title, subtitle});
-        this._settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(row);
-        return row;
     }
 
     _addSpinRow(group, title, subtitle, key, lower, upper, step, value, digits = 0, double = false) {
@@ -597,14 +522,14 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
         return row;
     }
 
-    _addShortcutRow(group, title, subtitle, key) {
+    _addShortcutRow(group, title, subtitle, key, placeholder = '<Super><Shift>s') {
         const row = new Adw.ActionRow({title, subtitle});
         const current = this._settings.get_strv(key)[0] ?? '';
         const entry = new Gtk.Entry({
             text: current,
             width_chars: 18,
             valign: Gtk.Align.CENTER,
-            placeholder_text: '<Super><Shift>s',
+            placeholder_text: placeholder,
         });
         const apply = new Gtk.Button({label: 'Apply', valign: Gtk.Align.CENTER});
         apply.connect('clicked', () => {
@@ -648,20 +573,6 @@ export default class ZorinDesktopWidgetsPreferences extends ExtensionPreferences
             ['showRestart', 'Show Restart'],
             ['showPowerOff', 'Show Power off'],
             ['showTitle', 'Show title'],
-            ['compact', 'Compact layout'],
-        ]) {
-            this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {
-                widget.settings[key] = value;
-                this._queueWidgetUpdate(widget);
-            });
-        }
-    }
-
-    _addCaptureRows(expander, widget) {
-        for (const [key, title] of [
-            ['showTitle', 'Show title'],
-            ['showFolders', 'Show folder shortcuts'],
-            ['showLastCapture', 'Show last capture'],
             ['compact', 'Compact layout'],
         ]) {
             this._addSwitch(expander, title, '', widget.settings[key] !== false, value => {

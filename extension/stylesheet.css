@@ -296,317 +296,152 @@
     border-color: rgba(32, 36, 44, 0.30);
 }
 
-/* Capture widget */
-.zorin-widgets-capture-content {
-    padding: 12px 14px;
-    spacing: 6px;
+/* Clipboard history */
+.zorin-widgets-clipboard-overlay {
+    background-color: rgba(0, 0, 0, 0.42);
 }
 
-.zorin-widgets-capture-content.zorin-widgets-compact {
-    padding: 8px 11px;
-    spacing: 4px;
+.zorin-widgets-clipboard-card {
+    padding: 16px 18px 12px;
+    spacing: 10px;
+    border-radius: 18px;
+    background-color: rgba(22, 24, 32, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.44);
 }
 
-.zorin-widgets-capture-header {
+.zorin-widgets-clipboard-header {
     spacing: 8px;
 }
 
-.zorin-widgets-capture-title {
-    font-size: 10px;
+.zorin-widgets-clipboard-icon {
+    color: #9dc7ff;
+}
+
+.zorin-widgets-clipboard-title {
+    font-size: 20px;
     font-weight: bold;
-    letter-spacing: 1.2px;
-    color: rgba(255, 255, 255, 0.64);
-}
-
-.zorin-widgets-capture-gear {
-    width: 24px;
-    height: 24px;
-    border-radius: 12px;
-    color: rgba(255, 255, 255, 0.72);
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-}
-
-.zorin-widgets-capture-gear:hover {
-    background-color: rgba(255, 255, 255, 0.14);
     color: #ffffff;
 }
 
-.zorin-widgets-capture-status {
+.zorin-widgets-clipboard-count {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.62);
-    padding-bottom: 2px;
-}
-
-
-.zorin-widgets-capture-section {
-    font-size: 9px;
-    font-weight: bold;
-    letter-spacing: 0.8px;
     color: rgba(255, 255, 255, 0.42);
-    padding-top: 3px;
+    padding-right: 4px;
 }
 
-.zorin-widgets-capture-row {
-    spacing: 6px;
+.zorin-widgets-clipboard-close {
+    width: 27px;
+    height: 27px;
+    border-radius: 14px;
+    color: rgba(255, 255, 255, 0.62);
 }
 
-.zorin-widgets-capture-action {
-    min-height: 32px;
-    padding: 0 8px;
-    border-radius: 9px;
+.zorin-widgets-clipboard-close:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+.zorin-widgets-clipboard-search {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
     background-color: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    caret-color: #9dc7ff;
+}
+
+.zorin-widgets-clipboard-search:focus {
+    border-color: rgba(157, 199, 255, 0.62);
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.zorin-widgets-clipboard-notice {
+    font-size: 11px;
+    color: #ffd18c;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background-color: rgba(255, 190, 92, 0.10);
+}
+
+.zorin-widgets-clipboard-scroll {
+    padding: 1px 0;
+}
+
+.zorin-widgets-clipboard-list {
+    spacing: 4px;
+    padding-right: 3px;
+}
+
+.zorin-widgets-clipboard-row {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid transparent;
+}
+
+.zorin-widgets-clipboard-row:hover {
+    background-color: rgba(255, 255, 255, 0.075);
+}
+
+.zorin-widgets-clipboard-row-selected {
+    background-color: rgba(120, 176, 255, 0.18);
+    border-color: rgba(120, 176, 255, 0.46);
+}
+
+.zorin-widgets-clipboard-row-content {
+    spacing: 10px;
+}
+
+.zorin-widgets-clipboard-row-icon {
+    color: rgba(255, 255, 255, 0.36);
+}
+
+.zorin-widgets-clipboard-row-text {
+    spacing: 2px;
+}
+
+.zorin-widgets-clipboard-row-preview {
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.92);
 }
 
-.zorin-widgets-capture-action:hover {
-    background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.20);
-}
-
-.zorin-widgets-capture-action:active {
-    background-color: rgba(255, 255, 255, 0.20);
-}
-
-.zorin-widgets-capture-action.capture-primary {
-    background-color: rgba(120, 176, 255, 0.18);
-    border-color: rgba(140, 190, 255, 0.28);
-}
-
-.zorin-widgets-capture-action-box {
-    spacing: 5px;
-}
-
-.zorin-widgets-capture-action-icon {
-    color: rgba(255, 255, 255, 0.78);
-}
-
-.zorin-widgets-capture-action-label {
-    font-size: 11px;
-    font-weight: 500;
-}
-
-
-.zorin-widgets-capture-last {
+.zorin-widgets-clipboard-row-meta {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.46);
-    padding-top: 2px;
+    color: rgba(255, 255, 255, 0.38);
 }
 
-.zorin-widgets-capture-folders {
-    spacing: 6px;
-    padding-top: 2px;
-}
-
-.zorin-widgets-capture-folder-button {
-    min-height: 25px;
-    padding: 0 7px;
-    border-radius: 7px;
-    color: rgba(255, 255, 255, 0.64);
-    background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.zorin-widgets-capture-folder-button:hover {
-    background-color: rgba(255, 255, 255, 0.10);
-    color: #ffffff;
-}
-
-.zorin-widgets-capture-folder-label {
-    font-size: 10px;
-}
-
-.zorin-widgets-capture-folder-box,
-.zorin-widgets-capture-footer-box {
-    spacing: 5px;
-}
-
-.zorin-widgets-preset-light .zorin-widgets-capture-title,
-.zorin-widgets-preset-light .zorin-widgets-capture-section {
-    color: rgba(32, 36, 44, 0.52);
-}
-
-.zorin-widgets-preset-light .zorin-widgets-capture-status,
-.zorin-widgets-preset-light .zorin-widgets-capture-last {
-    color: rgba(32, 36, 44, 0.58);
-}
-
-.zorin-widgets-preset-light .zorin-widgets-capture-action {
-    background-color: rgba(32, 36, 44, 0.06);
-    border-color: rgba(32, 36, 44, 0.12);
-    color: #20242c;
-}
-
-.zorin-widgets-preset-light .zorin-widgets-capture-action-icon {
-    color: rgba(32, 36, 44, 0.72);
-}
-
-.zorin-widgets-preset-light .zorin-widgets-capture-folder-button {
-    color: rgba(32, 36, 44, 0.62);
-    background-color: rgba(32, 36, 44, 0.04);
-    border-color: rgba(32, 36, 44, 0.10);
-}
-
-/* Popup menu used by both the widget and Quick Settings */
-.zorin-widgets-capture-menu-heading {
-    font-size: 9px;
-    font-weight: bold;
-    color: rgba(255, 255, 255, 0.42);
-}
-
-/* Full-screen capture panel */
-.zorin-widgets-capture-overlay {
-    background-color: rgba(0, 0, 0, 0.52);
-}
-
-.zorin-widgets-capture-overlay-card {
-    width: 430px;
-    padding: 20px;
-    spacing: 9px;
-    border-radius: 18px;
-    background-color: rgba(22, 24, 32, 0.97);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.zorin-widgets-capture-overlay-header {
-    spacing: 8px;
-}
-
-.zorin-widgets-capture-overlay-title {
-    font-size: 24px;
-    font-weight: bold;
-    color: #ffffff;
-}
-
-.zorin-widgets-capture-close {
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    color: rgba(255, 255, 255, 0.62);
-}
-
-.zorin-widgets-capture-close:hover {
-    background-color: rgba(255, 255, 255, 0.10);
-    color: #ffffff;
-}
-
-.zorin-widgets-capture-overlay-subtitle {
+.zorin-widgets-clipboard-empty {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.52);
-    padding-bottom: 3px;
+    color: rgba(255, 255, 255, 0.40);
+    padding: 30px 12px;
+    text-align: center;
 }
 
-.zorin-widgets-capture-overlay-status {
-    spacing: 7px;
-    padding: 7px 10px;
-    border-radius: 9px;
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
-.zorin-widgets-capture-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.24);
-}
-
-.zorin-widgets-capture-status-dot-busy {
-    background-color: #78b0ff;
-}
-
-.zorin-widgets-capture-overlay-status-text {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.78);
-}
-
-.zorin-widgets-capture-overlay-card .zorin-widgets-capture-action {
-    min-height: 34px;
-}
-
-.zorin-widgets-capture-action-row {
-    spacing: 7px;
-}
-
-
-.zorin-widgets-capture-overlay-footer {
+.zorin-widgets-clipboard-footer {
     spacing: 6px;
-    padding-top: 3px;
+    padding-top: 1px;
 }
 
-.zorin-widgets-capture-overlay-footer-button {
-    min-height: 30px;
-    padding: 0 8px;
+.zorin-widgets-clipboard-footer-button {
+    min-height: 28px;
+    padding: 0 9px;
     border-radius: 8px;
-    spacing: 6px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.66);
     background-color: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.zorin-widgets-capture-overlay-footer-button:hover {
+.zorin-widgets-clipboard-footer-button:hover {
     background-color: rgba(255, 255, 255, 0.12);
     color: #ffffff;
 }
 
-.zorin-widgets-capture-footer-label {
+.zorin-widgets-clipboard-hint {
     font-size: 10px;
-    padding-left: 4px;
+    color: rgba(255, 255, 255, 0.32);
+    text-align: center;
 }
 
-.zorin-widgets-capture-overlay-error {
-    font-size: 10px;
-    color: #ffb4a8;
-    padding: 2px 2px;
-}
-
-.zorin-widgets-capture-overlay-hint {
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.38);
-    padding-top: 3px;
-}
-
-/* Area selector */
-.zorin-widgets-capture-area-root {
-    background-color: rgba(0, 0, 0, 0.42);
-}
-
-.zorin-widgets-capture-area-prompt {
-    font-size: 13px;
-    color: #ffffff;
-    background-color: rgba(20, 22, 30, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 9px;
-    padding: 8px 14px;
-}
-
-.zorin-widgets-capture-area-selection {
-    border: 2px solid rgba(255, 214, 130, 0.95);
-    background-color: rgba(255, 214, 130, 0.12);
-    border-radius: 2px;
-}
-
-/* Floating capture button */
-.zorin-widgets-capture-floating {
-    min-height: 34px;
-    padding: 7px 12px;
-    spacing: 7px;
-    border-radius: 18px;
-    background-color: rgba(20, 22, 30, 0.90);
-    border: 1px solid rgba(255, 255, 255, 0.20);
-    color: rgba(255, 255, 255, 0.92);
-}
-
-.zorin-widgets-capture-floating:hover {
-    background-color: rgba(38, 42, 54, 0.96);
-    border-color: rgba(255, 255, 255, 0.32);
-}
-
-.zorin-widgets-capture-floating-box {
-    spacing: 6px;
-}
-
-.zorin-widgets-capture-floating-label {
-    font-size: 11px;
-    font-weight: bold;
-}
