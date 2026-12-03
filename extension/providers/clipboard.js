@@ -10,6 +10,7 @@ import {
     parseHistory,
     removeEntry,
     serializeHistory,
+    updateEntry,
 } from '../core/clipboardModel.js';
 
 const DATA_DIR = 'zorin-desktop-widgets';
@@ -118,6 +119,28 @@ export class ClipboardHistoryService {
         this._entries = next;
         this._emit();
         this._scheduleSave();
+    }
+
+    update(oldValue, newValue) {
+        const next = updateEntry(this._entries, oldValue, newValue, {
+            maxEntries: this._maxEntries,
+            now: Date.now(),
+        });
+        if (next === this._entries)
+            return false;
+        const nextText = normalizeText(newValue);
+        if (!nextText)
+            return false;
+        try {
+            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, nextText);
+        } catch (error) {
+            this._diagnostics?.warn('clipboard',
+                'could not write updated text to the clipboard: ' + error.message);
+        }
+        this._entries = next;
+        this._emit();
+        this._scheduleSave();
+        return true;
     }
 
     clear() {

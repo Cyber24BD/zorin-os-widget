@@ -9,6 +9,7 @@ import {
     relativeTime,
     removeEntry,
     serializeHistory,
+    updateEntry,
     CLIPBOARD_LIMITS,
 } from '../extension/core/clipboardModel.js';
 
@@ -75,6 +76,17 @@ check('formats recent relative times', relativeTime(1000, 1000 + 30_000) === 'Ju
     relativeTime(1000, 1000 + 120_000) === '2m ago' &&
     relativeTime(1000, 1000 + 7_200_000) === '2h ago' &&
     relativeTime(1000, 1000 + 172_800_000) === '2d ago');
+
+const edited = updateEntry([{ text: 'old', copiedAt: 1 }, { text: 'keep', copiedAt: 2 }],
+    'old', 'new', { now: 99, maxEntries: 5 });
+check('updates entry text and refreshes recency', edited.length === 2 &&
+    edited[0].text === 'new' && edited[0].copiedAt === 99 && edited[1].text === 'keep');
+const dedupEdit = updateEntry([{ text: 'a', copiedAt: 1 }, { text: 'b', copiedAt: 2 }],
+    'a', 'b', { now: 3, maxEntries: 5 });
+check('updating to existing text deduplicates', dedupEdit.length === 1 &&
+    dedupEdit[0].text === 'b' && dedupEdit[0].copiedAt === 3);
+const invalidEdit = updateEntry([{ text: 'a', copiedAt: 1 }], 'a', '   ');
+check('update rejects invalid new text', invalidEdit.length === 1 && invalidEdit[0].text === 'a');
 
 if (failures > 0) {
     print(failures + ' clipboard test(s) failed');

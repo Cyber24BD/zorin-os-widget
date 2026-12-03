@@ -43,12 +43,20 @@ export class ClipboardPopup {
         this._rowActors = [];
         this._filtered = [];
         this._selectedIndex = -1;
+        this._editEntry = null;
+        this._editEntryBox = null;
+        this._editEntryText = null;
+        this._editErrorLabel = null;
         this._serviceUnsubscribe = null;
         this._settingsUnsubscribe = null;
         this._pasteTimer = 0;
         this._pasteTime = 0;
         this._grabbed = false;
         this._destroyed = false;
+        this._editEntry = null;
+        this._editEntryBox = null;
+        this._editEntryText = null;
+        this._editErrorLabel = null;
     }
 
     get isOpen() {
@@ -163,6 +171,55 @@ export class ClipboardPopup {
         });
         this._card.add_child(this._noticeLabel);
 
+        this._editEntryBox = new St.BoxLayout({
+            vertical: true,
+            x_expand: true,
+            visible: false,
+            style_class: 'zorin-widgets-clipboard-edit-box',
+        });
+        const editLabel = new St.Label({
+            text: 'Edit entry',
+            style_class: 'zorin-widgets-clipboard-edit-label',
+        });
+        this._editEntryBox.add_child(editLabel);
+        this._editEntry = new St.Entry({
+            style_class: 'zorin-widgets-clipboard-edit-entry',
+            can_focus: true,
+            x_expand: true,
+        });
+        this._editEntry.clutter_text.single_line_mode = false;
+        this._editEntry.clutter_text.line_wrap = true;
+        this._editEntry.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        this._editEntry.clutter_text.connect('key-press-event',
+            (_actor, event) => this._onEditKeyPress(event));
+        this._editEntryBox.add_child(this._editEntry);
+        this._editErrorLabel = new St.Label({
+            text: '',
+            style_class: 'zorin-widgets-clipboard-edit-error',
+            visible: false,
+        });
+        this._editEntryBox.add_child(this._editErrorLabel);
+        const editActions = new St.BoxLayout({
+            x_expand: true,
+            style_class: 'zorin-widgets-clipboard-edit-actions',
+        });
+        const saveEdit = new St.Button({
+            label: 'Save',
+            style_class: 'zorin-widgets-clipboard-footer-button',
+            can_focus: false,
+        });
+        saveEdit.connect('clicked', () => this._saveEdit());
+        const cancelEdit = new St.Button({
+            label: 'Cancel',
+            style_class: 'zorin-widgets-clipboard-footer-button',
+            can_focus: false,
+        });
+        cancelEdit.connect('clicked', () => this._cancelEdit());
+        editActions.add_child(saveEdit);
+        editActions.add_child(cancelEdit);
+        this._editEntryBox.add_child(editActions);
+        this._card.add_child(this._editEntryBox);
+
         this._list = new St.BoxLayout({
             vertical: true,
             x_expand: true,
@@ -273,6 +330,10 @@ export class ClipboardPopup {
         this._rowActors = [];
         this._filtered = [];
         this._selectedIndex = -1;
+        this._editEntry = null;
+        this._editEntryBox = null;
+        this._editEntryText = null;
+        this._editErrorLabel = null;
     }
 
     destroy() {
@@ -283,6 +344,8 @@ export class ClipboardPopup {
     }
 
     _onKeyPress(event) {
+        if (this._editEntryBox?.visible)
+            return Clutter.EVENT_PROPAGATE;
         const symbol = event.get_key_symbol();
         if (symbol === Clutter.KEY_Escape) {
             this.close();
@@ -300,14 +363,76 @@ export class ClipboardPopup {
             this._activateSelection();
             return Clutter.EVENT_STOP;
         }
-        if (symbol === Clutter.KEY_Delete &&
-            (event.get_state() & Clutter.ModifierType.SHIFT_MASK)) {
+        if (symbol === Clutter.KEY_Delete) {
             const entry = this._filtered[this._selectedIndex];
             if (entry)
                 this._service.remove(entry.text);
             return Clutter.EVENT_STOP;
         }
+        if (symbol === Clutter.KEY_e &&
+            (event.get_state() & Clutter.ModifierType.CONTROL_MASK)) {
+            this._beginEdit();
+            return Clutter.EVENT_STOP;
+        }
         return Clutter.EVENT_PROPAGATE;
+    }
+
+    _onEditKeyPress(event) {
+        const symbol = event.get_key_symbol();
+        if (symbol === Clutter.KEY_Escape) {
+            this._cancelEdit();
+            return Clutter.EVENT_STOP;
+        }
+        if ((symbol === Clutter.KEY_Return || symbol === Clutter.KEY_KP_Enter) &&
+            (event.get_state() & Clutter.ModifierType.CONTROL_MASK)) {
+            this._saveEdit();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _beginEdit() {
+        const entry = this._filtered[this._selectedIndex];
+        if (!entry || !this._editEntryBox)
+            return;
+        this._editEntryText = entry.text;
+        this._editEntry.text = entry.text;
+        this._editErrorLabel.text = '';
+        this._editErrorLabel.visible = false;
+        this._editEntryBox.visible = true;
+        this._searchEntry.reactive = false;
+        this._searchEntry.opacity = 120;
+        this._editEntry.grab_key_focus();
+    }
+
+    _cancelEdit() {
+        this._editEntryText = null;
+        if (this._editEntryBox)
+            this._editEntryBox.visible = false;
+        if (this._searchEntry) {
+            this._searchEntry.reactive = true;
+            this._searchEntry.opacity = 255;
+            this._searchEntry.grab_key_focus();
+        }
+    }
+
+    _saveEdit() {
+        const oldText = this._editEntryText;
+        const newText = this._editEntry?.text ?? '';
+        if (!oldText)
+            return;
+        if (newText.trim().length === 0) {
+            this._editErrorLabel.text = 'Entry cannot be empty';
+            this._editErrorLabel.visible = true;
+            return;
+        }
+        const ok = this._service.update(oldText, newText);
+        if (!ok) {
+            this._editErrorLabel.text = 'Could not update entry';
+            this._editErrorLabel.visible = true;
+            return;
+        }
+        this._cancelEdit();
     }
 
     _moveSelection(delta) {
@@ -417,8 +542,8 @@ export class ClipboardPopup {
         this._clearButton.reactive = entries.length > 0;
         this._clearButton.opacity = entries.length > 0 ? 255 : 120;
         this._hintLabel.text = this._settings.clipboardPasteOnSelect
-            ? 'Enter pastes · Shift+Del removes · Esc closes'
-            : 'Enter copies · Shift+Del removes · Esc closes';
+            ? 'Enter pastes · Del removes · Ctrl+E edits · Esc closes'
+            : 'Enter copies · Del removes · Ctrl+E edits · Esc closes';
         this._scrollToSelection();
     }
 
@@ -462,6 +587,37 @@ export class ClipboardPopup {
             x_expand: true,
         }));
         content.add_child(textBox);
+
+        const actions = new St.BoxLayout({
+            style_class: 'zorin-widgets-clipboard-row-actions',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const editBtn = new St.Button({
+            style_class: 'zorin-widgets-clipboard-row-action icon-button',
+            child: new St.Icon({ icon_name: 'document-edit-symbolic', icon_size: 14 }),
+            can_focus: false,
+        });
+        editBtn.connect('clicked', () => {
+            const idx = this._filtered.findIndex(e => e.text === entry.text);
+            if (idx >= 0)
+                this._selectedIndex = idx;
+            this._syncSelection();
+            this._beginEdit();
+            return Clutter.EVENT_STOP;
+        });
+        const delBtn = new St.Button({
+            style_class: 'zorin-widgets-clipboard-row-action icon-button',
+            child: new St.Icon({ icon_name: 'user-trash-symbolic', icon_size: 14 }),
+            can_focus: false,
+        });
+        delBtn.connect('clicked', () => {
+            this._service.remove(entry.text);
+            return Clutter.EVENT_STOP;
+        });
+        actions.add_child(editBtn);
+        actions.add_child(delBtn);
+        content.add_child(actions);
+
         row.set_child(content);
         row.connect('clicked', () => this._choose(entry));
         return row;

@@ -40,6 +40,21 @@ export function removeEntry(entries, value) {
     return entries.filter(entry => entry.text !== text);
 }
 
+export function updateEntry(entries, oldValue, newValue, options = {}) {
+    const oldText = normalizeText(oldValue);
+    const nextText = normalizeText(newValue);
+    if (!oldText || !nextText)
+        return entries;
+    const index = entries.findIndex(entry => entry.text === oldText);
+    if (index < 0)
+        return entries;
+    const copiedAt = Number.isFinite(options.now) ? options.now : Date.now();
+    const next = entries.filter(entry => entry.text !== oldText && entry.text !== nextText);
+    next.unshift({ text: nextText, copiedAt });
+    const maxEntries = normalizeMaxEntries(options.maxEntries);
+    return next.slice(0, maxEntries);
+}
+
 export function filterEntries(entries, query) {
     const needle = typeof query === 'string' ? query.trim().toLocaleLowerCase() : '';
     if (needle.length === 0)

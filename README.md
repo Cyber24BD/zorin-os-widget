@@ -88,9 +88,16 @@ Actions use the standard session and login D-Bus services. Log out, restart, and
 
 ### Clipboard history
 
-Press **Super+V** to open the clipboard panel. Type to filter the history, use the arrow keys to move, and press **Enter** (or click a row) to put that entry back on the clipboard. With **Paste after choosing** enabled, the entry is pasted into the focused app; terminals receive **Ctrl+Shift+V** instead. **Shift+Delete** removes the selected entry, and **Escape** closes the panel.
+Press **Super+V** to open the clipboard panel. Type to filter the history, use the arrow keys to move, and press **Enter** (or click a row) to put that entry back on the clipboard. With **Paste after choosing** enabled, the entry is pasted into the focused app; terminals receive **Ctrl+Shift+V** instead.
 
-The footer can pause recording or clear the history. Preferences also expose history size, pause, auto-paste, and the shortcut. The history is stored locally in `clipboard-history.json` under the user data directory with owner-only permissions. Nothing is uploaded.
+**Manage entries:**
+
+- **Delete** — hover a row and click the trash icon, or select it and press **Delete**.
+- **Edit** — hover a row and click the edit icon, or select it and press **Ctrl+E**. Edit the text, then press **Ctrl+Enter** or click **Save** (Escape cancels). Saving updates the entry and copies the new text to the clipboard.
+- **Clear** — use the footer **Clear** button to remove all history.
+- **Pause/Resume** — footer button or Preferences; keeps existing history but stops recording new copies.
+
+Preferences also expose history size, pause, auto-paste, and the shortcut. The history is stored locally in `clipboard-history.json` under the user data directory with owner-only permissions. Nothing is uploaded.
 
 Only copied text and links are recorded. Images, copied files, and rich formatting are not stored. Pause recording before copying passwords or other sensitive text.
 
